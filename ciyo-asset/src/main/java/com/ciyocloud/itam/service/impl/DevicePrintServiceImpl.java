@@ -1,5 +1,6 @@
 package com.ciyocloud.itam.service.impl;
 
+import com.ciyocloud.common.exception.BusinessException;
 import com.ciyocloud.common.util.UrlUtils;
 import com.ciyocloud.envconfig.service.SysEnvConfigService;
 import com.ciyocloud.itam.entity.DeviceEntity;
@@ -41,11 +42,11 @@ public class DevicePrintServiceImpl implements DevicePrintService {
     @Override
     public void printLabels(List<Long> ids, HttpServletResponse response) {
         if (ids == null || ids.isEmpty()) {
-            throw new RuntimeException("请选择设备");
+            throw new BusinessException("请选择设备");
         }
         List<DeviceEntity> devices = deviceService.listByIds(ids);
         if (devices.isEmpty()) {
-            throw new RuntimeException("设备不存在");
+            throw new BusinessException("设备不存在");
         }
 
         try {
@@ -298,7 +299,7 @@ public class DevicePrintServiceImpl implements DevicePrintService {
             document.close();
 
         } catch (Exception e) {
-            throw new RuntimeException("生成标签失败", e);
+            throw new BusinessException("生成标签失败: " + e.getMessage());
         }
     }
 

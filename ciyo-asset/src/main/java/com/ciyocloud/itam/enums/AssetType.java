@@ -24,27 +24,7 @@ public enum AssetType implements IDictEnum<String> {
     /**
      * 配件
      */
-    ACCESSORY("accessory", "配件"),
-
-    /**
-     * 耗材
-     */
-    CONSUMABLE("consumable", "耗材"),
-
-    /**
-     * 软件授权
-     */
-    LICENSE("license", "软件授权"),
-
-    /**
-     * 服务
-     */
-    SERVICE("service", "服务"),
-
-    /**
-     * 其他
-     */
-    OTHER("other", "其他");
+    ACCESSORY("accessory", "配件");
 
     @EnumValue
     @JsonValue
@@ -54,5 +34,14 @@ public enum AssetType implements IDictEnum<String> {
     @Override
     public String getValue() {
         return this.code;
+    }
+
+    public static AssetType fromCode(String code) {
+        for (AssetType value : values()) {
+            if (value.getCode().equals(code)) {
+                return value;
+            }
+        }
+        return DEVICE;
     }
 }

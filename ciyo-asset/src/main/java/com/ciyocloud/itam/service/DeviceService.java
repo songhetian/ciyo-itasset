@@ -2,8 +2,10 @@ package com.ciyocloud.itam.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ciyocloud.common.mybatis.service.BaseService;
+import com.ciyocloud.itam.entity.AllocationsEntity;
 import com.ciyocloud.itam.entity.DeviceEntity;
 import com.ciyocloud.itam.req.DevicePageReq;
+import com.ciyocloud.itam.vo.DeviceDetailVO;
 import com.ciyocloud.itam.vo.DeviceVO;
 
 import java.io.InputStream;
@@ -75,6 +77,45 @@ public interface DeviceService extends BaseService<DeviceEntity> {
      * @param userId      操作用户ID
      */
     void importDevices(String progressKey, InputStream inputStream, Long userId);
+
+    /**
+     * 设备分配
+     *
+     * @param allocation 分配记录
+     * @return 结果
+     */
+    boolean allocate(AllocationsEntity allocation);
+
+    /**
+     * 设备归还
+     *
+     * @param id 分配记录ID
+     * @return 结果
+     */
+    boolean deallocate(Long id);
+
+    /**
+     * 获取设备详情（包含关联资产）
+     *
+     * @param id 设备ID
+     * @return 设备详情
+     */
+    DeviceDetailVO getDeviceDetail(Long id);
+
+    /**
+     * 根据设备编号查询设备
+     *
+     * @param deviceNo 设备编号
+     * @return 设备实体
+     */
+    DeviceEntity getByDeviceNo(String deviceNo);
+
+    /**
+     * 统计设备总数
+     *
+     * @return 设备总数
+     */
+    Long countDevices();
 
 }
 

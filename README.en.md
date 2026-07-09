@@ -58,7 +58,6 @@ ciyo-itasset
 ├── ciyo-asset        # Core business logic for asset management
 ├── ciyo-common       # Common utils, constants, and base components
 ├── ciyo-file         # File storage service with multi-OSS integration
-├── ciyo-generator    # Rapid development code generator
 ├── ciyo-job          # Distributed scheduled job processing
 ├── ciyo-message      # Message center (Email, SMS, Notifications)
 ├── ciyo-system       # System management (Users, Roles, Dicts, Logs)

@@ -90,7 +90,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="资产编号" prop="assetNumber">
-              <el-input v-model="form.assetNumber" placeholder="不填则保存时自动生成" clearable />
+              <el-input v-model="form.assetNumber" placeholder="自动生成" clearable disabled />
               <div class="auto-gen-hint" v-if="!isEdit">
                 <el-icon><MagicStick /></el-icon>
                 <span>选择分类后，保存时将自动生成资产编号</span>
@@ -139,35 +139,6 @@
         <h3 class="font-bold border-l-4 border-primary pl-3 mb-4 text-sm mt-6">更多信息</h3>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="供应商" prop="supplierId">
-              <el-select v-model="form.supplierId" placeholder="请选择供应商" clearable filterable class="!w-full">
-                <el-option v-for="item in supplierList" :key="item.id" :label="item.name" :value="item.id!" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="制造商" prop="manufacturerId">
-              <el-select v-model="form.manufacturerId" placeholder="请选择制造商" clearable filterable class="!w-full">
-                <el-option v-for="item in manufacturerList" :key="item.id" :label="item.name" :value="item.id!" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="存放位置" prop="locationId">
-              <el-tree-select
-                v-model="form.locationId"
-                :data="locationTree"
-                check-strictly
-                :render-after-expand="false"
-                placeholder="请选择存放位置"
-                clearable
-                node-key="id"
-                :props="{ label: 'name', children: 'children', value: 'id' }"
-                class="!w-full"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="最小库存预警" prop="minQuantity">
               <el-input-number
                 v-model="form.minQuantity"
@@ -179,44 +150,15 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="购买日期" prop="purchaseDate">
-              <el-date-picker
-                clearable
-                v-model="form.purchaseDate"
-                type="datetime"
-                value-format="YYYY-MM-DD HH:mm:ss"
-                placeholder="请选择购买日期"
-                class="!w-full"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="过保日期" prop="warrantyExpirationDate">
               <el-date-picker
                 clearable
                 v-model="form.warrantyExpirationDate"
-                type="datetime"
-                value-format="YYYY-MM-DD HH:mm:ss"
+                type="date"
+                value-format="YYYY-MM-DD"
                 placeholder="请选择过保日期"
                 class="!w-full"
               />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="购买成本" prop="purchaseCost">
-              <el-input v-model="form.purchaseCost" placeholder="请输入购买成本" clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="订单号" prop="orderNumber">
-              <el-input v-model="form.orderNumber" placeholder="请输入订单号" clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="折旧规则" prop="depreciationId">
-              <el-select v-model="form.depreciationId" placeholder="请选择折旧规则" clearable filterable class="!w-full">
-                <el-option v-for="item in depreciationList" :key="item.id" :label="item.name" :value="item.id!" />
-              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -253,10 +195,6 @@
     updateAccessories
   } from '@/api/itam/accessories'
   import { getCategoriesTree, CategoriesEntity } from '@/api/itam/categories'
-  import { listSuppliers, SuppliersEntity } from '@/api/itam/suppliers'
-  import { listManufacturers, ManufacturersEntity } from '@/api/itam/manufacturers'
-  import { listLocations, LocationsEntity } from '@/api/itam/locations'
-  import { listDepreciations, DepreciationsEntity } from '@/api/itam/depreciations'
   import { AssetType } from '@/api/itam/enums'
   import { ElMessageBox } from 'element-plus'
   import { MagicStick } from '@element-plus/icons-vue'
@@ -277,14 +215,6 @@
 
   // 分类树数据
   const categoryTree = ref<CategoriesEntity[]>([])
-  // 供应商列表
-  const supplierList = ref<SuppliersEntity[]>([])
-  // 制造商列表
-  const manufacturerList = ref<ManufacturersEntity[]>([])
-  // 存放位置树
-  const locationTree = ref<LocationsEntity[]>([])
-  // 折旧规则列表
-  const depreciationList = ref<DepreciationsEntity[]>([])
 
   // 加载分类数据
   const loadCategories = async () => {
@@ -293,46 +223,6 @@
       categoryTree.value = data || []
     } catch (error) {
       console.error('加载分类失败:', error)
-    }
-  }
-
-  // 加载供应商列表
-  const loadSuppliers = async () => {
-    try {
-      const data = await listSuppliers()
-      supplierList.value = data || []
-    } catch (error) {
-      console.error('加载供应商失败:', error)
-    }
-  }
-
-  // 加载制造商列表
-  const loadManufacturers = async () => {
-    try {
-      const data = await listManufacturers()
-      manufacturerList.value = data || []
-    } catch (error) {
-      console.error('加载制造商失败:', error)
-    }
-  }
-
-  // 加载存放位置树
-  const loadLocations = async () => {
-    try {
-      const data = await listLocations()
-      locationTree.value = data || []
-    } catch (error) {
-      console.error('加载存放位置失败:', error)
-    }
-  }
-
-  // 加载折旧规则列表
-  const loadDepreciations = async () => {
-    try {
-      const data = await listDepreciations()
-      depreciationList.value = data || []
-    } catch (error) {
-      console.error('加载折旧规则失败:', error)
     }
   }
 
@@ -394,9 +284,7 @@
         { prop: 'specifications', label: '规格', minWidth: 120 },
         { prop: 'quantity', label: '数量', minWidth: 100 },
         { prop: 'minQuantity', label: '最小库存', minWidth: 100 },
-        { prop: 'purchaseDate', label: '购买日期', minWidth: 160 },
         { prop: 'warrantyExpirationDate', label: '过保日期', minWidth: 160 },
-        { prop: 'purchaseCost', label: '购买成本', minWidth: 120 },
         { prop: 'serialNumber', label: '序列号', minWidth: 150 },
         {
           prop: 'operation',
@@ -429,17 +317,10 @@
     name: '',
     assetNumber: '',
     categoryId: undefined,
-    supplierId: undefined,
-    manufacturerId: undefined,
     specifications: '',
-    locationId: undefined,
-    depreciationId: undefined,
     quantity: undefined,
     minQuantity: undefined,
-    purchaseDate: '',
     warrantyExpirationDate: '',
-    purchaseCost: '',
-    orderNumber: '',
     serialNumber: '',
     description: ''
   })
@@ -479,17 +360,10 @@
       name: '',
       assetNumber: '',
       categoryId: undefined,
-      supplierId: undefined,
-      manufacturerId: undefined,
       specifications: '',
-      locationId: undefined,
-      depreciationId: undefined,
       quantity: undefined,
       minQuantity: undefined,
-      purchaseDate: '',
       warrantyExpirationDate: '',
-      purchaseCost: '',
-      orderNumber: '',
       serialNumber: '',
       description: ''
     }
@@ -501,10 +375,6 @@
     reset()
     // 重新加载下拉选项数据，确保数据是最新的
     loadCategories()
-    loadSuppliers()
-    loadManufacturers()
-    loadLocations()
-    loadDepreciations()
     open.value = true
     dialogTitle.value = '添加配件'
   }
@@ -514,10 +384,6 @@
     reset()
     // 重新加载下拉选项数据，确保数据是最新的
     loadCategories()
-    loadSuppliers()
-    loadManufacturers()
-    loadLocations()
-    loadDepreciations()
     if (row.id) {
       getAccessories(row.id).then((data: AccessoriesEntity) => {
         form.value = data

@@ -47,7 +47,6 @@
     <select id="selectMenuTreeAll" resultMap="SysMenuResult">
         select distinct m.id,
                         m.parent_id,
-                        m.lang_key,
                         m.menu_name,
                         m.path,
                         m.component,
@@ -63,6 +62,7 @@
         from sys_menu m
         where m.menu_type in ('M', 'C')
           and m.status = '0'
+          and m.visible = '0'
         order by m.parent_id, m.order_num
     </select>
 
@@ -80,7 +80,6 @@
         select distinct m.id,
                         m.parent_id,
                         m.menu_name,
-                        m.lang_key,
                         m.path,
                         m.component,
                         m.visible,
@@ -101,6 +100,7 @@
         where u.id = #{userId}
           and m.menu_type in ('M', 'C')
           and m.status = '0'
+          and m.visible = '0'
           AND ro.status = '0'
         order by m.parent_id, m.order_num
     </select>

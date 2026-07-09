@@ -58,9 +58,13 @@ export class RouteTransformer {
 
   /**
    * 判断是否为一级路由（需要 Layout 包裹）
+   *
+   * 一级路由分为两种情况：
+   * 1. 没有子路由的顶级菜单 → 用 Layout 包裹，自身 component 作为子路由
+   * 2. 有子路由的顶级菜单 → 用 Layout 作为 component，子路由正常处理
    */
   private isFirstLevelRoute(route: AppRouteRecord, depth: number): boolean {
-    return depth === 0 && (!route.children || route.children.length === 0)
+    return depth === 0
   }
 
   /**
@@ -90,6 +94,9 @@ export class RouteTransformer {
 
   /**
    * 处理一级菜单路由
+   *
+   * 有子路由：使用 Layout 作为 component，子路由由 transform 递归处理
+   * 无子路由：用 Layout 包裹，自身 component 作为子路由（作为独立页面访问）
    */
   private handleFirstLevelRoute(converted: ConvertedRoute, route: AppRouteRecord, component: string | undefined): void {
     converted.component = this.componentLoader.loadLayout()
@@ -97,12 +104,15 @@ export class RouteTransformer {
     converted.name = ''
     route.meta.isFirstLevel = true
 
-    converted.children = [
-      {
-        ...route,
-        component: component ? this.componentLoader.load(component) : undefined
-      } as ConvertedRoute
-    ]
+    // 仅当没有子路由时，才创建包裹子路由（让自身 component 作为页面内容）
+    if (!route.children || route.children.length === 0) {
+      converted.children = [
+        {
+          ...route,
+          component: component ? this.componentLoader.load(component) : undefined
+        } as ConvertedRoute
+      ]
+    }
   }
 
   /**

@@ -67,7 +67,6 @@
         <module>ciyo-common</module>
         <module>ciyo-system</module>
         <module>ciyo-admin</module>
-        <module>ciyo-generator</module>
         <module>ciyo-message</module>
         <module>ciyo-job</module>
         <module>ciyo-asset</module>

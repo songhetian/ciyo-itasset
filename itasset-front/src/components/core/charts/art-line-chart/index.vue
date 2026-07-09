@@ -347,8 +347,7 @@
     }
   }
 
-  // 使用 VueUse 的 watchDebounced 优化数据监听（避免频繁更新）
-  watch([() => props.data, () => props.xAxisData, () => props.colors], renderChart, { deep: true })
+  // 数据变更监听已统一由 useChartComponent 内部 watch 处理（含防抖），此处不再重复监听，避免每次数据变化渲染两遍图表
 
   // 生命周期
   onMounted(() => {

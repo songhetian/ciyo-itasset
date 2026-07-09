@@ -82,15 +82,6 @@ export const staticRoutes: AppRouteRecordRaw[] = [
           isHide: true,
           isHideTab: false
         }
-      },
-      {
-        path: '/itam/requests',
-        name: 'AssetRequests',
-        component: () => import('@views/itam/requests/index.vue'),
-        meta: {
-          title: '资产申请管理',
-          icon: 'ri:list-check'
-        }
       }
     ]
   }

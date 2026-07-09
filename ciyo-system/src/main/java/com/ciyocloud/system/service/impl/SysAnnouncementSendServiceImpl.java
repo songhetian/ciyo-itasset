@@ -73,7 +73,7 @@ public class SysAnnouncementSendServiceImpl extends ServiceImpl<SysAnnouncementS
         //新注册用户不看结束通知
         querySaWrapper.ge(SysAnnounceEntity::getEndTime, SecurityUtils.getLoginUser().getUser().getCreateTime());
         // 避免插入重复数据
-        querySaWrapper.notInSql(SysAnnounceEntity::getId, "select annt_id from sys_announcement_send where user_id=" + userId);
+        querySaWrapper.notInSql(SysAnnounceEntity::getId, "select announcement_id from sys_announcement_send where user_id=" + userId);
         List<SysAnnounceEntity> announcements = sysAnnouncementService.list(querySaWrapper);
         if (!announcements.isEmpty()) {
             // 插入到消息读表中

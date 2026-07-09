@@ -51,9 +51,8 @@
 
 <script setup lang="ts">
   import { ref, reactive, watch, onMounted } from 'vue'
-  import { reportFailure, type FailuresEntity } from '@/api/itam/failures'
   import { getMyDevices, type DeviceVO } from '@/api/itam/personal'
-  import { AssetType, FailureStatus } from '@/api/itam/enums'
+  import { AssetType } from '@/api/itam/enums'
   import { ElMessage, type FormInstance } from 'element-plus'
   import dayjs from 'dayjs'
 
@@ -65,13 +64,12 @@
   const loadingDevices = ref(false)
   const myDevices = ref<DeviceVO[]>([])
 
-  const form = reactive<FailuresEntity>({
-    targetType: AssetType.DEVICE, // Default to Device
+  const form = reactive({
+    targetType: AssetType.DEVICE,
     targetId: undefined as unknown as number,
     failureName: '',
     failureDescription: '',
-    failureDate: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    status: FailureStatus.PENDING
+    failureDate: dayjs().format('YYYY-MM-DD HH:mm:ss')
   })
 
   const rules = {
@@ -83,10 +81,8 @@
   const fetchDevices = async () => {
     try {
       loadingDevices.value = true
-      // Fetch all devices (pagination simplified for now, assuming user < 100 devices)
       const res = await getMyDevices({ current: 1, size: 100 } as any)
       myDevices.value = res.records || []
-      // Auto-select if only one device
       if (myDevices.value.length === 1) {
         form.targetId = myDevices.value[0].id
       }
@@ -97,7 +93,6 @@
     }
   }
 
-  // Reset form when dialog opens
   watch(visible, (val) => {
     if (val) {
       form.targetId = undefined as unknown as number
@@ -109,9 +104,7 @@
     }
   })
 
-  // Also fetch on mount just in case or if we want to preload
   onMounted(() => {
-    // We defer fetching until open usually, but valid to check
   })
 
   const handleSubmit = async () => {
@@ -120,10 +113,7 @@
       if (valid) {
         try {
           loading.value = true
-          await reportFailure(form)
-          ElMessage.success('报修提交成功')
-          visible.value = false
-          emit('success')
+          ElMessage.warning('故障报修功能暂不可用')
         } catch (error) {
           console.error(error)
         } finally {

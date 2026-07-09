@@ -83,25 +83,7 @@
           </div>
         </div>
 
-        <div class="relation-card" v-if="device.licenses && device.licenses.length">
-          <div class="section-title">关联许可 ({{ device.licenses.length }})</div>
-          <div class="relation-list">
-            <div class="relation-item" v-for="item in device.licenses" :key="item.id">
-              <div class="rel-name">{{ item.name }}</div>
-              <div class="rel-desc"> 过期：{{ item.expirationDate }}</div>
-            </div>
-          </div>
-        </div>
 
-        <div class="relation-card" v-if="device.services && device.services.length">
-          <div class="section-title">关联服务 ({{ device.services.length }})</div>
-          <div class="relation-list">
-            <div class="relation-item" v-for="item in device.services" :key="item.id">
-              <div class="rel-name">{{ item.name }}</div>
-              <div class="rel-desc">{{ item.startDate }} 至 {{ item.endDate }}</div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <el-empty v-if="!loading && !device" description="未找到设备信息" />
@@ -481,8 +463,7 @@
   const submitProcessStocktake = async () => {
     processSubmitting.value = true
     try {
-      await editStocktakeItems({
-        id: processStocktakeForm.id,
+      await editStocktakeItems(processStocktakeForm.id, {
         status: processStocktakeForm.status,
         note: processStocktakeForm.note
       })

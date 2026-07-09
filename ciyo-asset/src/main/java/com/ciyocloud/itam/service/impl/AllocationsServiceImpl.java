@@ -3,24 +3,26 @@ package com.ciyocloud.itam.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ciyocloud.common.exception.BusinessException;
 import com.ciyocloud.common.mybatis.service.BaseServiceImpl;
-import com.ciyocloud.itam.entity.*;
+import com.ciyocloud.common.util.SecurityUtils;
+import com.ciyocloud.itam.entity.AllocationsEntity;
 import com.ciyocloud.itam.enums.AllocationOwnerType;
 import com.ciyocloud.itam.enums.AllocationStatus;
 import com.ciyocloud.itam.enums.AssetType;
-import com.ciyocloud.itam.enums.DeviceStatus;
 import com.ciyocloud.itam.mapper.AllocationsMapper;
 import com.ciyocloud.itam.req.AllocationsPageReq;
-import com.ciyocloud.itam.service.*;
+import com.ciyocloud.itam.service.AllocationsService;
+import com.ciyocloud.itam.service.handler.ResourceStatusHandler;
 import com.ciyocloud.itam.vo.AllocationsVO;
-import com.ciyocloud.system.service.SysUserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 资源分配/领用明细表 服务实现类
@@ -31,27 +33,28 @@ import java.util.List;
 @Service
 public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, AllocationsEntity> implements AllocationsService {
 
-    @Autowired
-    @Lazy
-    private DeviceService deviceService;
-    @Autowired
-    @Lazy
-    private LicensesService licensesService;
-    @Autowired
-    @Lazy
-    private AccessoriesService accessoriesService;
-    @Autowired
-    @Lazy
-    private ConsumablesService consumablesService;
-    @Autowired
-    @Lazy
-    private OfferingService offeringService;
-    @Autowired
-    @Lazy
-    private LocationsService locationsService;
-    @Autowired
-    @Lazy
-    private SysUserService userService;
+    private final ApplicationContext applicationContext;
+    private volatile Map<AssetType, ResourceStatusHandler> handlers;
+
+    public AllocationsServiceImpl(ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
+        this.handlers = null;
+    }
+
+    private Map<AssetType, ResourceStatusHandler> getHandlers() {
+        if (handlers == null) {
+            synchronized (this) {
+                if (handlers == null) {
+                    handlers = new ConcurrentHashMap<>();
+                    List<ResourceStatusHandler> handlerList = applicationContext.getBeansOfType(ResourceStatusHandler.class).values().stream().toList();
+                    for (ResourceStatusHandler handler : handlerList) {
+                        handlers.put(handler.getAssetType(), handler);
+                    }
+                }
+            }
+        }
+        return handlers;
+    }
 
     @Override
     public boolean createAllocation(AssetType itemType, Long itemId, AllocationOwnerType ownerType, Long ownerId, Integer quantity, String note) {
@@ -73,8 +76,7 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
         queryWrapper.eq(AllocationsEntity::getItemType, itemType)
                 .eq(AllocationsEntity::getItemId, itemId)
                 .eq(AllocationsEntity::getStatus, AllocationStatus.ACTIVE);
-        // 如果有多个，取第一个（通常一个服务/资产只有一个活动分配，软件会有多个但此方法不适用，软件应通过ID解除）
-        Page<AllocationsEntity> page = this.page(new Page<>(1, 1,false), queryWrapper);
+        Page<AllocationsEntity> page = this.page(new Page<>(1, 1, false), queryWrapper);
         if (!page.getRecords().isEmpty()) {
             AllocationsEntity allocation = page.getRecords().get(0);
             allocation.setStatus(AllocationStatus.RETURNED);
@@ -85,6 +87,7 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean closeAllocation(Long id) {
         return deallocate(id);
     }
@@ -103,8 +106,8 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
             return false;
         }
 
-        // 2. 更新资源状态
-        return updateResourceStatus(allocation, true);
+        // 2. 通过 handler 更新资源状态
+        return dispatchToHandler(allocation, true);
     }
 
     @Override
@@ -123,7 +126,7 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
             allocation.setQuantity(1);
             allocation.setNote(note);
             if (!this.allocate(allocation)) {
-                throw new RuntimeException("分配失败: " + ownerId);
+                throw new BusinessException("分配失败: " + ownerId);
             }
         }
         return true;
@@ -137,6 +140,13 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
             return false;
         }
 
+        // 校验权限：只有分配所有者或管理员可归还
+        Long currentUserId = SecurityUtils.getUserId();
+        if (currentUserId != null && AllocationOwnerType.USER.equals(allocation.getOwnerType())
+                && !currentUserId.equals(allocation.getOwnerId())) {
+            throw new BusinessException("无权归还他人分配的设备");
+        }
+
         // 1. 更新分配记录
         allocation.setStatus(AllocationStatus.RETURNED);
         allocation.setReturnDate(LocalDateTime.now());
@@ -145,60 +155,21 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
             return false;
         }
 
-        // 2. 还原资源状态
-        return updateResourceStatus(allocation, false);
+        // 2. 通过 handler 还原资源状态
+        return dispatchToHandler(allocation, false);
     }
 
-    private boolean updateResourceStatus(AllocationsEntity allocation, boolean isAllocating) {
-        Long itemId = allocation.getItemId();
-        int quantity = allocation.getQuantity() != null ? allocation.getQuantity() : 1;
-
-        switch (allocation.getItemType()) {
-            case DEVICE:
-                DeviceEntity asset = deviceService.getById(itemId);
-                if (asset != null) {
-                    if (isAllocating) {
-                        asset.setAssetsStatus(DeviceStatus.DEPLOYED);
-                        if (AllocationOwnerType.USER.equals(allocation.getOwnerType())) {
-                            asset.setAssignedTo(allocation.getOwnerId());
-                        } else if (AllocationOwnerType.LOCATION.equals(allocation.getOwnerType())) {
-                            asset.setLocationId(allocation.getOwnerId());
-                        }
-                    } else {
-                        asset.setAssetsStatus(DeviceStatus.PENDING);
-                        asset.setAssignedTo(null);
-                    }
-                    return deviceService.updateById(asset);
-                }
-                break;
-            case ACCESSORY:
-                AccessoriesEntity accessory = accessoriesService.getById(itemId);
-                if (accessory != null) {
-                    long currentQty = accessory.getQuantity() != null ? accessory.getQuantity() : 0;
-                    accessory.setQuantity(isAllocating ? currentQty - quantity : currentQty + quantity);
-                    return accessoriesService.updateById(accessory);
-                }
-                break;
-            case CONSUMABLE:
-                ConsumablesEntity consumable = consumablesService.getById(itemId);
-                if (consumable != null) {
-                    long currentQty = consumable.getQuantity() != null ? consumable.getQuantity() : 0;
-                    consumable.setQuantity(isAllocating ? currentQty - quantity : currentQty + quantity);
-                    return consumablesService.updateById(consumable);
-                }
-                break;
-            case LICENSE:
-                LicensesEntity license = licensesService.getById(itemId);
-                if (license != null) {
-                    long currentSeats = license.getTotalSeats() != null ? license.getTotalSeats() : 0L;
-                    license.setTotalSeats(isAllocating ? currentSeats - quantity : currentSeats + quantity);
-                    return licensesService.updateById(license);
-                }
-                break;
-            default:
-                break;
+    private boolean dispatchToHandler(AllocationsEntity allocation, boolean isAllocating) {
+        ResourceStatusHandler handler = getHandlers().get(allocation.getItemType());
+        if (handler == null) {
+            return true;
         }
-        return true;
+        int quantity = allocation.getQuantity() != null ? allocation.getQuantity() : 1;
+        if (isAllocating) {
+            return handler.onAllocate(allocation.getItemId(), allocation.getOwnerId(), allocation.getOwnerType(), quantity);
+        } else {
+            return handler.onDeallocate(allocation.getItemId(), quantity);
+        }
     }
 
     @Override
@@ -214,8 +185,8 @@ public class AllocationsServiceImpl extends BaseServiceImpl<AllocationsMapper, A
     private QueryWrapper<AllocationsEntity> getQueryWrapper(AllocationsPageReq req) {
         QueryWrapper<AllocationsEntity> queryWrapper = new QueryWrapper<>();
         if (req != null) {
-            queryWrapper.eq(req.getItemType() != null, "item_type", req.getItemType())
-                    .eq(req.getItemId() != null, "item_id", req.getItemId())
+            queryWrapper.eq(req.getItemType() != null, "asset_type", req.getItemType())
+                    .eq(req.getItemId() != null, "asset_id", req.getItemId())
                     .eq(req.getOwnerType() != null, "owner_type", req.getOwnerType())
                     .eq(req.getOwnerId() != null, "owner_id", req.getOwnerId())
                     .eq(req.getStatus() != null, "status", req.getStatus())

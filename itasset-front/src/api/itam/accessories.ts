@@ -4,18 +4,11 @@ export interface AccessoriesEntity extends Api.Common.BaseEntity {
   id: number
   name: string
   assetNumber: string
-  categoryId: string
-  supplierId: string
-  manufacturerId: string
+  categoryId: number
   specifications: string
-  locationId: string
-  depreciationId: string
-  quantity: string
-  minQuantity: string
-  purchaseDate: string
+  quantity: number
+  minQuantity: number
   warrantyExpirationDate: string
-  purchaseCost: string
-  orderNumber: string
   serialNumber: string
   description: string
 }
@@ -23,23 +16,16 @@ export interface AccessoriesEntity extends Api.Common.BaseEntity {
 type AccessoriesList = Api.Common.PaginatedResponse<AccessoriesEntity>
 
 type AccessoriesSearchFields = {
-  id: number
-  name: string
-  assetNumber: string
-  categoryId: string
-  supplierId: string
-  manufacturerId: string
-  specifications: string
-  locationId: string
-  depreciationId: string
-  quantity: string
-  minQuantity: string
-  purchaseDate: string
-  warrantyExpirationDate: string
-  purchaseCost: string
-  orderNumber: string
-  serialNumber: string
-  description: string
+  id?: number
+  name?: string
+  assetNumber?: string
+  categoryId?: number
+  specifications?: string
+  quantity?: number
+  minQuantity?: number
+  warrantyExpirationDate?: string
+  serialNumber?: string
+  description?: string
 }
 
 type AccessoriesSearchParams = AccessoriesSearchFields & Api.Common.CommonSearchParams
@@ -190,27 +176,11 @@ export interface AccessoryStatsSummary {
   soonToExpire: number // 即将过保数量
 }
 
-export interface MonthlyValueStat {
-  statsMonth: string // 统计月份
-  assetsType: string // 资产类型
-  assetsTypeDesc: string // 资产类型描述
-  totalValue: number // 总价值
-}
-
 /**
  * 获取配件统计摘要
  */
 export function getAccessoriesStatsSummary() {
   return request.get<AccessoryStatsSummary>({
     url: '/itam/accessories/stats/summary'
-  })
-}
-
-/**
- * 获取配件月度价值统计
- */
-export function getAccessoriesMonthlyValue() {
-  return request.get<MonthlyValueStat[]>({
-    url: '/itam/accessories/stats/monthly-value'
   })
 }

@@ -15,7 +15,6 @@ COPY ciyo-admin/pom.xml ciyo-admin/
 COPY ciyo-asset/pom.xml ciyo-asset/
 COPY ciyo-common/pom.xml ciyo-common/
 COPY ciyo-file/pom.xml ciyo-file/
-COPY ciyo-generator/pom.xml ciyo-generator/
 COPY ciyo-job/pom.xml ciyo-job/
 COPY ciyo-message/pom.xml ciyo-message/
 COPY ciyo-system/pom.xml ciyo-system/
@@ -25,7 +24,6 @@ COPY ciyo-admin/src ciyo-admin/src
 COPY ciyo-asset/src ciyo-asset/src
 COPY ciyo-common/src ciyo-common/src
 COPY ciyo-file/src ciyo-file/src
-COPY ciyo-generator/src ciyo-generator/src
 COPY ciyo-job/src ciyo-job/src
 COPY ciyo-message/src ciyo-message/src
 COPY ciyo-system/src ciyo-system/src

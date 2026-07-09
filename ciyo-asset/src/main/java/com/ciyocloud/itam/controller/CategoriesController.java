@@ -3,6 +3,9 @@ package com.ciyocloud.itam.controller;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ciyocloud.common.entity.request.PageRequest;
+import com.ciyocloud.common.entity.vo.PageResultVO;
 import com.ciyocloud.common.util.QueryWrapperUtils;
 import com.ciyocloud.common.util.Result;
 import com.ciyocloud.common.util.SecurityUtils;
@@ -18,6 +21,7 @@ import com.ciyocloud.oplog.annotation.Log;
 import com.ciyocloud.oplog.enums.BusinessType;
 import com.ciyocloud.system.constant.UserConstants;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,12 +38,23 @@ import java.util.List;
  * @since 2025-12-29 15:58:21
  */
 @RequiredArgsConstructor
+@Slf4j
 @RestController
 @RequestMapping("/itam/categories")
 public class CategoriesController {
 
     private final CategoriesService categoriesService;
     private final AssetPermissionUtils assetPermissionUtils;
+
+    /**
+     * 查询分页列表
+     */
+    @GetMapping("/page")
+    public Result<PageResultVO<CategoriesEntity>> queryPage(PageRequest page, CategoriesEntity categories) {
+        assetPermissionUtils.hasAssetPermi(categories.getCategoryType().getCode(), "page");
+        Page<CategoriesEntity> mpPage = categoriesService.page(page.toMpPage(), QueryWrapperUtils.toSimpleQuery(categories));
+        return Result.success(new PageResultVO<>(mpPage));
+    }
 
     /**
      * 查询分类树结构
@@ -133,7 +148,7 @@ public class CategoriesController {
             try (var inputStream = new ByteArrayInputStream(file.getBytes())) {
                 categoriesService.importData(inputStream, file.getOriginalFilename(), progressKey, userId, categoryType);
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                log.error("异步导入分类失败", e);
             }
         });
         return Result.success();

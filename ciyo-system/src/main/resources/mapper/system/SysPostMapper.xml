@@ -9,7 +9,7 @@
         <result property="postName" column="post_name"/>
         <result property="status" column="status"/>
         <result property="level" column="level"/>
-        <result property="leaderPost" column="leaderPost"/>
+        <result property="leaderPost" column="leader_post"/>
         <result property="createBy" column="create_by"/>
         <result property="createTime" column="create_time"/>
         <result property="updateBy" column="update_by"/>
@@ -21,6 +21,9 @@
         select id,
                post_code,
                post_name,
+               post_sort,
+               level,
+               leader_post,
                status,
                create_by,
                create_time,

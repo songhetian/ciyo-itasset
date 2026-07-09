@@ -16,6 +16,7 @@ import com.ciyocloud.itam.vo.ModelsVO;
 import com.ciyocloud.oplog.annotation.Log;
 import com.ciyocloud.oplog.enums.BusinessType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,6 +32,7 @@ import java.util.List;
  * @since 2026-01-01
  */
 @RequiredArgsConstructor
+@Slf4j
 @RestController
 @RequestMapping("/itam/models")
 public class ModelsController {
@@ -128,7 +130,7 @@ public class ModelsController {
             try (var inputStream = new ByteArrayInputStream(file.getBytes())) {
                 modelsService.importData(inputStream, file.getOriginalFilename(), progressKey, userId);
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                log.error("异步导入型号失败", e);
             }
         });
         return Result.success();

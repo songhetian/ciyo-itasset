@@ -2,21 +2,11 @@ import request from '@/utils/http'
 
 export interface ModelsEntity extends Api.Common.BaseEntity {
   id?: number
-  createTime?: string
-  updateTime?: string
-  createBy?: number
-  updateBy?: number
   name: string
-  imageUrl?: string | null
-  manufacturerId?: number
   categoryId?: number
-  depreciationId?: number
   modelNumber: string
-  eol?: number // 报废年限(月)
   deleted?: number
-  // 以下字段为API返回的关联名称字段，用于列表显示
-  manufacturerName?: string
-  depreciationName?: string
+  categoryName?: string
 }
 
 type ModelsList = Api.Common.PaginatedResponse<ModelsEntity>
@@ -24,8 +14,7 @@ type ModelsList = Api.Common.PaginatedResponse<ModelsEntity>
 type ModelsSearchFields = {
   name?: string
   modelNumber?: string
-  manufacturerId?: number
-  depreciationId?: number
+  categoryId?: number
 }
 
 type ModelsSearchParams = ModelsSearchFields & Api.Common.CommonSearchParams

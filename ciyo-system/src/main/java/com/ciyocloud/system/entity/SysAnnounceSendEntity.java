@@ -1,5 +1,6 @@
 package com.ciyocloud.system.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ciyocloud.common.entity.SysBaseEntity;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -19,6 +20,7 @@ public class SysAnnounceSendEntity extends SysBaseEntity {
     /**
      * 通告id
      */
+    @TableField("announcement_id")
     private Long anntId;
     /**
      * 用户id
@@ -27,6 +29,7 @@ public class SysAnnounceSendEntity extends SysBaseEntity {
     /**
      * 阅读状态（0未读，1已读）
      */
+    @TableField("is_read")
     private String readFlag;
     /**
      * 阅读时间

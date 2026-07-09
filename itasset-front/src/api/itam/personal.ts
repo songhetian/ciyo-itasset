@@ -3,11 +3,10 @@ import request from '@/utils/http'
 export interface DeviceVO {
   id: number
   name: string
-  assetNo: string
-  model: string
-  status: string
+  deviceNo: string
+  modelName: string
+  assetsStatus: string
   assignedTo: number
-  assignDate: string
 }
 
 /**

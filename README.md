@@ -60,7 +60,6 @@ ciyo-itasset
 ├── ciyo-asset        # 资产管理业务逻辑核心
 ├── ciyo-common       # 通用工具类、常量、基础组件
 ├── ciyo-file         # 文件存储服务，集成多种 OSS
-├── ciyo-generator    # 快速开发代码生成器
 ├── ciyo-job          # 分布式定时任务处理
 ├── ciyo-message      # 消息中心，支持邮件、短信、站内信
 ├── ciyo-system       # 系统基础管理（用户、角色、字典、日志）

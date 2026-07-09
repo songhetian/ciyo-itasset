@@ -68,17 +68,6 @@
           @pagination:size-change="handleSizeChange"
           @pagination:current-change="handleCurrentChange"
         >
-          <template #imageUrl="{ row }">
-            <el-image
-              v-if="row.imageUrl"
-              :src="row.imageUrl"
-              :preview-src-list="[row.imageUrl]"
-              style="width: 50px; height: 50px; border-radius: 4px"
-              fit="cover"
-              preview-teleported
-            />
-            <span v-else class="text-gray-400">暂无图片</span>
-          </template>
           <template #operation="{ row }">
             <el-button link type="primary" @click="handleUpdate(row)" v-hasPermi="['itam:models:update']">
               {{ $t('system.roleManagement.edit') }}
@@ -96,24 +85,8 @@
         <el-form-item label="型号名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入型号名称" />
         </el-form-item>
-        <el-form-item label="型号图片" prop="imageUrl">
-          <ImageUpload v-model:value="imageUrlValue" />
-        </el-form-item>
-        <el-form-item label="厂商" prop="manufacturerId">
-          <el-select v-model="form.manufacturerId" placeholder="请选择厂商" clearable filterable class="w-full">
-            <el-option v-for="item in manufacturerOptions" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="折旧规则" prop="depreciationId">
-          <el-select v-model="form.depreciationId" placeholder="请选择折旧规则" clearable filterable class="w-full">
-            <el-option v-for="item in depreciationOptions" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="型号编码" prop="modelNumber">
           <el-input v-model="form.modelNumber" placeholder="请输入型号编码" />
-        </el-form-item>
-        <el-form-item label="报废年限 (月)" prop="eol">
-          <el-input v-model="form.eol" placeholder="请输入报废年限 (月)" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -131,14 +104,11 @@
 <script setup lang="ts">
   import { computed, ref, useTemplateRef } from 'vue'
   import { addModels, delModels, exportModels, getModels, ModelsEntity, pageModels, updateModels } from '@/api/itam/models'
-  import { listManufacturers } from '@/api/itam/manufacturers'
-  import { listDepreciations } from '@/api/itam/depreciations'
   import { ElMessageBox } from 'element-plus'
   import { useTable } from '@/hooks/core/useTable'
   import { MessageUtil } from '@/utils/messageUtil'
   import { download, resetFormRef } from '@/utils/business'
   import { useI18n } from 'vue-i18n'
-  import ImageUpload from '@/components/business/image-upload/index.vue'
   import ExcelImport from '@/components/business/excel-import/index.vue'
 
   defineOptions({
@@ -150,29 +120,6 @@
   const showSearch = ref(true)
 
   const selectedRows = ref<ModelsEntity[]>([])
-
-  // 下拉选项数据
-  const manufacturerOptions = ref<any[]>([])
-  const depreciationOptions = ref<any[]>([])
-
-  // 加载选项数据
-  const loadManufacturers = async () => {
-    try {
-      const data = await listManufacturers()
-      manufacturerOptions.value = data || []
-    } catch (error) {
-      console.error('加载厂商失败:', error)
-    }
-  }
-
-  const loadDepreciations = async () => {
-    try {
-      const data = await listDepreciations()
-      depreciationOptions.value = data || []
-    } catch (error) {
-      console.error('加载折旧规则失败:', error)
-    }
-  }
 
   const searchForm = ref({
     name: undefined,
@@ -221,10 +168,7 @@
         { type: 'selection' },
         { prop: 'modelNumber', label: '型号编码', minWidth: 150 },
         { prop: 'name', label: '型号名称', minWidth: 150 },
-        { prop: 'imageUrl', label: '型号图片', minWidth: 120, useSlot: true },
-        { prop: 'manufacturerName', label: '厂商', minWidth: 120 },
-        { prop: 'depreciationName', label: '折旧规则', minWidth: 120 },
-        { prop: 'eol', label: '报废年限(月)', minWidth: 120 },
+        { prop: 'categoryName', label: '分类', minWidth: 120 },
         {
           prop: 'operation',
           label: t('system.noticeLog.operation'),
@@ -253,11 +197,8 @@
 
   const form = ref<Partial<ModelsEntity>>({
     name: '',
-    imageUrl: '',
-    manufacturerId: undefined,
-    depreciationId: undefined,
-    modelNumber: '',
-    eol: undefined
+    categoryId: undefined,
+    modelNumber: ''
   })
 
   const formRules = ref({
@@ -268,36 +209,13 @@
         trigger: 'blur'
       }
     ],
-    manufacturerId: [
-      {
-        required: true,
-        message: '厂商 ID不能为空',
-        trigger: 'blur'
-      }
-    ],
     categoryId: [
       {
         required: true,
         message: '分类 ID不能为空',
         trigger: 'blur'
       }
-    ],
-    depreciationId: [
-      {
-        required: true,
-        message: '关联折旧规则 ID不能为空',
-        trigger: 'blur'
-      }
     ]
-  })
-
-  // Computed property to handle imageUrl null conversion for ImageUpload component
-  const imageUrlValue = computed({
-    get: () => form.value.imageUrl ?? '',
-    set: (val: string | unknown[]) => {
-      // Convert empty string back to empty string (not null) for consistency
-      form.value.imageUrl = val === '' ? '' : typeof val === 'string' ? val : (val as string[]).join(',')
-    }
   })
 
   const modelsRef = useTemplateRef('modelsRef')
@@ -308,11 +226,8 @@
   const reset = () => {
     form.value = {
       name: '',
-      imageUrl: '',
-      manufacturerId: undefined,
-      depreciationId: undefined,
-      modelNumber: '',
-      eol: undefined
+      categoryId: undefined,
+      modelNumber: ''
     }
     resetFormRef(modelsRef)
   }
@@ -320,9 +235,6 @@
   /** 新增按钮操作 */
   const handleAdd = () => {
     reset()
-    // 重新加载下拉选项数据，确保数据是最新的
-    loadManufacturers()
-    loadDepreciations()
     open.value = true
     dialogTitle.value = '添加型号'
   }
@@ -330,9 +242,6 @@
   /** 修改按钮操作 */
   const handleUpdate = (row: ModelsEntity) => {
     reset()
-    // 重新加载下拉选项数据，确保数据是最新的
-    loadManufacturers()
-    loadDepreciations()
     if (row.id) {
       getModels(row.id).then((data: ModelsEntity) => {
         form.value = {

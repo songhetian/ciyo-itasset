@@ -13,16 +13,20 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @ExcelIgnoreUnannotated
 public class AllocationsVO extends AllocationsEntity {
-    /**
-     * 资源名称
-     */
+
     @ExcelProperty(value = "资源名称")
     private String itemName;
 
-    /**
-     * 归属者名称
-     */
+    @ExcelProperty(value = "资源类型描述")
+    private String itemTypeDesc;
+
     @ExcelProperty(value = "归属者名称")
     private String ownerName;
+
+    @ExcelProperty(value = "归属类型描述")
+    private String ownerTypeDesc;
+
+    @ExcelProperty(value = "状态描述")
+    private String statusDesc;
 }
 

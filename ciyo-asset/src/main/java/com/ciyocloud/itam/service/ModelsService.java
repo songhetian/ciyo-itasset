@@ -37,6 +37,14 @@ public interface ModelsService extends BaseService<ModelsEntity> {
      * 查询型号VO列表（使用Entity自动构建查询条件）
      */
     List<ModelsVO> selectListVo(ModelsEntity models);
+
+    /**
+     * 根据分类ID查询型号列表
+     *
+     * @param categoryId 分类ID
+     * @return 型号列表
+     */
+    List<ModelsVO> listByCategory(Long categoryId);
     
     /**
      * 导入型号数据

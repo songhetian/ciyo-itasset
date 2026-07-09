@@ -115,7 +115,7 @@ export function importCategories(file: File, categoryType: string, progressKey?:
     formData.append('progressKey', progressKey)
   }
   return request.post({
-    url: '/itam/categories/import',
+    url: '/itam/categories/importData',
     data: formData,
     headers: {
       'Content-Type': 'multipart/form-data'

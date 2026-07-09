@@ -20,7 +20,7 @@ public interface SysAnnouncementMapper extends BaseMapper<SysAnnounceEntity> {
             " where send_status = '2' " +
             "  and del_flag = '0' " +
             "  and msg_category = #{msgCategory} " +
-            "  and id IN ( select annt_id from sys_announcement_send where user_id = #{userId} and read_flag = '0') " +
+            "  and id IN ( select announcement_id from sys_announcement_send where user_id = #{userId} and is_read = '0') " +
             "  order by create_time DESC")
     List<SysAnnounceEntity> selectSysCementListByUserId(Page<SysAnnounceEntity> page, @Param("userId") Long userId, @Param("msgCategory") String msgCategory);
 

@@ -2,19 +2,17 @@ import request from '@/utils/http'
 
 export interface DeviceEntity extends Api.Common.BaseEntity {
   id?: number
-  modelId: string
+  modelId: number
   categoryId?: number
   serial: string
   name: string
-  imageUrl?: string
   purchaseDate?: string
-  purchaseCost?: string
   warrantyDate?: string
-  locationId?: string
-  supplierId?: string
-  depreciationId?: string
   description?: string
   deviceNo: string
+  assignedTo?: number
+  deptId?: number
+  assetsStatus?: string
 }
 
 /**
@@ -25,83 +23,14 @@ export interface AccessoryVO extends Api.Common.BaseEntity {
   name?: string
   assetNumber?: string
   categoryId?: number
-  supplierId?: number
-  manufacturerId?: number
+  brandId?: number
   specifications?: string
-  locationId?: number
-  depreciationId?: number
   quantity?: number
   minQuantity?: number
-  purchaseDate?: string
   warrantyExpirationDate?: string
-  purchaseCost?: number
-  orderNumber?: string
   serialNumber?: string
   description?: string
   categoryName?: string
-  supplierName?: string
-  manufacturerName?: string
-  locationName?: string
-  depreciationName?: string
-}
-
-/**
- * 许可证信息
- */
-export interface LicenseVO extends Api.Common.BaseEntity {
-  id?: number
-  name?: string
-  licenseKey?: string
-  totalSeats?: number
-  manufacturerId?: number
-  categoryId?: number
-  minQty?: number
-  licensedToName?: string
-  licensedToEmail?: string
-  supplierId?: number
-  orderNumber?: string
-  purchaseCost?: number
-  purchaseDate?: string
-  expirationDate?: string
-  terminationDate?: string
-  purchaseOrderNumber?: string
-  notes?: string
-  categoryName?: string
-  manufacturerName?: string
-  supplierName?: string
-}
-
-/**
- * 服务信息
- */
-export interface ServiceVO extends Api.Common.BaseEntity {
-  id?: number
-  name?: string
-  supplierId?: number
-  serviceNumber?: string
-  startDate?: string
-  endDate?: string
-  cost?: number
-  notes?: string
-  targetType?: string
-  targetTypeDesc?: string
-  targetId?: number
-  offeringStatus?: string
-  offeringStatusDesc?: string
-  supplierName?: string
-  targetName?: string
-  assignDate?: string
-}
-
-/**
- * 耗材信息
- */
-export interface ConsumableVO extends Api.Common.BaseEntity {
-  id?: number
-  name?: string
-  quantity?: number
-  categoryName?: string
-  supplierName?: string
 }
 
 /**
@@ -110,34 +39,23 @@ export interface ConsumableVO extends Api.Common.BaseEntity {
 export interface ModelVO extends Api.Common.BaseEntity {
   id?: number
   name?: string
-  imageUrl?: string
-  manufacturerId?: number
   categoryId?: number
-  depreciationId?: number
   modelNumber?: string
-  eol?: number
+  description?: string
   categoryName?: string
-  manufacturerName?: string
-  depreciationName?: string
 }
 
 /**
  * 设备详情VO（包含关联信息）
  */
 export interface DeviceDetailVO extends DeviceEntity {
-  assetsStatus?: number
+  assetsStatus?: string
   assetsStatusDesc?: string
   assignedTo?: number
   assignedToName?: string
   modelName?: string
-  locationName?: string
-  supplierName?: string
-  depreciationName?: string
   deleted?: number
   accessories?: AccessoryVO[]
-  licenses?: LicenseVO[]
-  services?: ServiceVO[]
-  consumables?: ConsumableVO[]
   model?: ModelVO
 }
 
@@ -148,7 +66,7 @@ type DeviceSearchFields = {
   name?: string
   deviceNo?: string
   categoryId?: number
-  status?: string
+  assetsStatus?: string
 }
 
 type DeviceSearchParams = DeviceSearchFields & Api.Common.CommonSearchParams
@@ -338,27 +256,12 @@ export interface DeviceSummaryVO {
   soonToExpire: number
 }
 
-export interface DeviceMonthlyValueVO {
-  statsMonth: string
-  totalValue: number
-}
-
 /**
  * 获取设备统计概要
  */
 export function getDeviceSummary() {
   return request.get<DeviceSummaryVO>({
     url: '/itam/device/stats/summary'
-  })
-}
-
-/**
- * 获取设备月度价值统计
- */
-export function getDeviceMonthlyValue(year?: number) {
-  return request.get<DeviceMonthlyValueVO[]>({
-    url: '/itam/device/stats/monthly-value',
-    params: { year }
   })
 }
 

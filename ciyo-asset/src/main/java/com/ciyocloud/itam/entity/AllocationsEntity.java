@@ -38,18 +38,20 @@ public class AllocationsEntity extends SysBaseEntity {
     private Long id;
 
     /**
-     * 资源类型 (device, license, accessory)
+     * 资源类型 (device, accessory)
      */
     @NotNull(message = "资源类型不能为空")
     @ExcelProperty(value = "资源类型", converter = DictEnumConvert.class)
     @ExcelSample(provider = EnumSampleProvider.class)
+    @TableField("asset_type")
     private AssetType itemType;
 
     /**
-     * 资源 ID (对应 itam_device.id, itam_licenses.id 等)
+     * 资源 ID (对应 itam_device.id, itam_accessories.id 等)
      */
     @NotNull(message = "资源 ID不能为空")
     @ExcelProperty(value = "资源ID")
+    @TableField("asset_id")
     private Long itemId;
 
     /**
@@ -86,6 +88,7 @@ public class AllocationsEntity extends SysBaseEntity {
      */
     @NotNull(message = "分配/领用时间不能为空")
     @ExcelProperty(value = "分配/领用时间")
+    @TableField("allocation_date")
     private LocalDateTime assignDate;
 
     /**

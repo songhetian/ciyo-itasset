@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  userName  String   @unique @map("user_name") @db.VarChar(30)
+  nickName  String   @map("nick_name") @db.VarChar(30)
+  password  String   @db.VarChar(100)
+  email     String?  @db.VarChar(50)
+  phone     String?  @map("phonenumber") @db.VarChar(11)
+  status    String   @default("0") @db.Char(1)
+  createdAt DateTime @default(now()) @map("create_time")
+  updatedAt DateTime @updatedAt @map("update_time")
+
+  @@map("sys_user")
+}

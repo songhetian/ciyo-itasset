@@ -19,9 +19,6 @@
         <template #allocation>
           <AllocationList v-if="activeTab === 'allocation'" />
         </template>
-        <template #failure>
-          <DeviceFailure v-if="activeTab === 'failure'" />
-        </template>
         <template #stats>
           <DeviceStats :is-active="activeTab === 'stats'" />
         </template>
@@ -35,7 +32,6 @@
   import DeviceList from './device-list.vue'
   import DeviceCategory from './device-category.vue'
   import AllocationList from './allocation-list.vue'
-  import DeviceFailure from './device-failure.vue'
   import DeviceStats from './device-stats.vue'
 
   import { ref } from 'vue'
@@ -46,7 +42,6 @@
     { label: '设备列表', value: 'list', icon: 'ri:list-check' },
     { label: '设备分类', value: 'category', icon: 'ri:folder-line' },
     { label: '分配记录', value: 'allocation', icon: 'ri:history-line' },
-    { label: '异常记录', value: 'failure', icon: 'ri:error-warning-line' },
     { label: '统计信息', value: 'stats', icon: 'ri:pie-chart-line' }
   ]
 </script>

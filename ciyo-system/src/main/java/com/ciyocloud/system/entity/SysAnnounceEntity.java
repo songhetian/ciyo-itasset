@@ -31,6 +31,7 @@ public class SysAnnounceEntity extends SysBaseEntity {
      * 内容
      */
     @ExcelProperty(value = "内容")
+    @com.baomidou.mybatisplus.annotation.TableField("content")
     private String msgContent;
     /**
      * 开始时间

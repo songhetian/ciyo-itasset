@@ -25,7 +25,10 @@ import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.config.annotation.*;
 
+import jakarta.annotation.PostConstruct;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -37,6 +40,12 @@ import java.util.List;
 @Configuration
 @RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
+
+    @PostConstruct
+    public void init() {
+        System.out.println("===== WebMvcConfig loaded =====");
+    }
+
     /**
      * html静态资源   js静态资源    css静态资源
      */
@@ -51,6 +60,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     @Bean
     public CorsFilter corsFilter() {
+        System.out.println("===== CorsFilter bean created =====");
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
         // 生产环境应配置具体的允许来源，例如:
@@ -58,17 +68,26 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // 开发环境使用 * 允许所有来源
         // 生产环境部署时务必修改为具体域名
         String allowedOrigins = System.getenv("CORS_ALLOWED_ORIGINS");
+        List<String> origins = new ArrayList<>();
         if (allowedOrigins != null && !allowedOrigins.isBlank()) {
-            config.setAllowedOriginPatterns(Collections.singletonList(allowedOrigins.trim()));
-        } else {
-            // 开发环境允许所有来源
-            config.setAllowedOriginPatterns(Collections.singletonList("*"));
+            for (String origin : allowedOrigins.split(",")) {
+                if (!origin.trim().isEmpty()) {
+                    origins.add(origin.trim());
+                }
+            }
+            config.setAllowCredentials(true);
         }
-        config.setAllowCredentials(true);
+        // 开发环境额外添加本地地址
+        origins.add("http://localhost:3006");
+        origins.add("http://127.0.0.1:3006");
+        origins.add("http://localhost:5173");
+        origins.add("http://127.0.0.1:5173");
+        config.setAllowedOriginPatterns(origins);
+        System.out.println("===== CORS allowedOrigins: " + config.getAllowedOrigins() + " =====");
         // 设置访问源请求头
-        config.addAllowedHeader(CorsConfiguration.ALL);
+        config.setAllowedHeaders(Collections.singletonList(CorsConfiguration.ALL));
         // 设置访问源请求方法
-        config.addAllowedMethod(CorsConfiguration.ALL);
+        config.setAllowedMethods(Collections.singletonList(CorsConfiguration.ALL));
         // 对接口配置跨域设置
         source.registerCorsConfiguration("/**", config);
         return new CorsFilter(source);

@@ -143,7 +143,7 @@ async function handleRouteGuard(
     NProgress.start()
   }
 
-  console.log(to)
+  if (import.meta.env.DEV) console.debug('[router]', to.path)
   // 1. 检查登录状态
   if (!handleLoginStatus(to, userStore, next)) {
     return

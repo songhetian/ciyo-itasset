@@ -1,64 +1,58 @@
 package com.ciyocloud.itam.controller;
 
-import cn.dev33.satoken.annotation.SaCheckPermission;
-import com.ciyocloud.common.entity.request.PageRequest;
-import com.ciyocloud.common.entity.vo.PageResultVO;
 import com.ciyocloud.common.util.Result;
-import com.ciyocloud.itam.req.AssetRequestsApprovalReq;
-import com.ciyocloud.itam.req.AssetRequestsPageReq;
-import com.ciyocloud.itam.req.AssetRequestsSubmitReq;
-import com.ciyocloud.itam.service.AssetRequestsService;
-import com.ciyocloud.itam.vo.AssetRequestsVO;
+import com.ciyocloud.common.util.SecurityUtils;
+import com.ciyocloud.itam.entity.ApplicationsEntity;
+import com.ciyocloud.itam.enums.ApplicationType;
+import com.ciyocloud.itam.enums.AssetType;
+import com.ciyocloud.itam.service.ApplicationsService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 资产申请 前端控制器
- *
- * @author codeck
- * @since 2026-01-10
- */
 @RestController
 @RequestMapping("/itam/asset-requests")
 @RequiredArgsConstructor
 public class AssetRequestsController {
 
-    private final AssetRequestsService assetRequestsService;
+    private final ApplicationsService applicationsService;
 
-    /**
-     * 分页查询申请
-     */
-    @GetMapping("/page")
-    public Result<PageResultVO<AssetRequestsVO>> page(PageRequest page, AssetRequestsPageReq req) {
-        return Result.success(new PageResultVO<>(assetRequestsService.queryPage(page, req)));
-    }
-
-    /**
-     * 管理端分页查询申请
-     */
-    @GetMapping("/manage/page")
-    @SaCheckPermission("itam:requests:page")
-    public Result<PageResultVO<AssetRequestsVO>> managePage(PageRequest page, AssetRequestsPageReq req) {
-        return Result.success(new PageResultVO<>(assetRequestsService.queryManagePage(page, req)));
-    }
-
-    /**
-     * 提交申请
-     */
     @PostMapping("/submit")
-    public Result<Void> submit(@RequestBody @Validated AssetRequestsSubmitReq req) {
-        assetRequestsService.submitRequest(req);
-        return Result.success();
+    public Result<Boolean> submit(@RequestBody SubmitRequestParams params) {
+        ApplicationsEntity application = new ApplicationsEntity();
+        application.setApplicantId(SecurityUtils.getUserId());
+        application.setApplyType(ApplicationType.fromCode(params.getItemType()));
+        application.setItemType(AssetType.fromCode(params.getItemType()));
+        application.setItemId(params.getItemId());
+        application.setQuantity(params.getQuantity());
+        application.setReason(params.getReason());
+        return Result.success(applicationsService.save(application));
     }
 
-    /**
-     * 审批申请
-     */
-    @PostMapping("/approve")
-    @SaCheckPermission("itam:requests:approve")
-    public Result<Void> approve(@RequestBody @Validated AssetRequestsApprovalReq req) {
-        assetRequestsService.approveRequest(req);
-        return Result.success();
+    public static class SubmitRequestParams {
+        private String itemType;
+        private Long categoryId;
+        private Long itemId;
+        private Integer quantity;
+        private String reason;
+        private Boolean isLongTerm;
+        private String expectedReturnTime;
+
+        public String getItemType() { return itemType; }
+        public void setItemType(String itemType) { this.itemType = itemType; }
+        public Long getCategoryId() { return categoryId; }
+        public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+        public Long getItemId() { return itemId; }
+        public void setItemId(Long itemId) { this.itemId = itemId; }
+        public Integer getQuantity() { return quantity; }
+        public void setQuantity(Integer quantity) { this.quantity = quantity; }
+        public String getReason() { return reason; }
+        public void setReason(String reason) { this.reason = reason; }
+        public Boolean getIsLongTerm() { return isLongTerm; }
+        public void setIsLongTerm(Boolean isLongTerm) { this.isLongTerm = isLongTerm; }
+        public String getExpectedReturnTime() { return expectedReturnTime; }
+        public void setExpectedReturnTime(String expectedReturnTime) { this.expectedReturnTime = expectedReturnTime; }
     }
 }

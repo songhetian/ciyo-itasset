@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ciyocloud.itam.mapper.DeviceUpgradesMapper">
+
+    <select id="selectByDeviceId" resultType="com.ciyocloud.itam.entity.DeviceUpgradesEntity">
+        SELECT * FROM itam_device_upgrades WHERE device_id = #{deviceId} AND deleted = 0 ORDER BY create_time DESC
+    </select>
+
+    <select id="selectRecentUpgrades" resultType="com.ciyocloud.itam.entity.DeviceUpgradesEntity">
+        SELECT * FROM itam_device_upgrades WHERE deleted = 0 ORDER BY create_time DESC LIMIT #{limit}
+    </select>
+</mapper>

@@ -2,177 +2,68 @@
   <div class="min-h-full w-full bg-gray-50 text-gray-900 p-6 md:p-8 font-sans overflow-y-auto custom-scrollbar">
     <!-- Header -->
     <div class="mb-8">
-      <h1 class="text-3xl font-bold mb-1 text-gray-900">{{ greeting }}，{{ username }}</h1>
+      <h1 class="text-3xl font-bold mb-1 text-gray-900 tracking-tight">
+        {{ greeting }}，{{ username }}
+      </h1>
       <p class="text-gray-500 text-sm">管理您的IT设备和申请</p>
     </div>
 
     <!-- Top Stats Row -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-      <!-- Card 1 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-5">
       <div
-        class="bg-white border border-gray-100 rounded-xl p-5 relative overflow-hidden group hover:shadow-lg transition-all duration-300"
+        v-for="(card, i) in statCards"
+        :key="i"
+        class="stat-card group"
+        :class="`stat-card-${card.color}`"
       >
-        <div
-          class="absolute -right-6 -bottom-6 text-blue-50 opacity-50 transform rotate-12 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-500 ease-out"
-        >
-          <ArtSvgIcon icon="ri:computer-line" class="text-9xl" />
+        <div class="stat-card-bg">
+          <el-icon :size="120" class="stat-card-deco">
+            <component :is="card.icon" />
+          </el-icon>
         </div>
-        <div class="relative z-10">
-          <div class="flex items-start justify-between mb-4">
-            <div
-              class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100/50 flex items-center justify-center text-blue-600 shadow-sm group-hover:scale-110 transition-transform duration-300"
-            >
-              <ArtSvgIcon icon="ri:computer-line" class="text-lg" />
+        <div class="stat-card-body">
+          <div class="stat-card-head">
+            <div class="stat-card-icon">
+              <el-icon :size="20">
+                <component :is="card.icon" />
+              </el-icon>
             </div>
-            <span class="bg-green-50 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-100"
-              >正常</span
-            >
+            <span class="stat-card-tag" :class="card.tagClass">
+              {{ card.tagText }}
+            </span>
           </div>
-          <div class="text-gray-500 text-xs mb-1 font-medium title-font">我的设备</div>
-          <div class="text-3xl font-bold mb-3 text-gray-900 tracking-tight">{{ stats.deviceCount }}</div>
-          <div class="text-xs text-gray-400 mt-2 truncate max-w-[80%]" :title="stats.deviceDetail">{{ stats.deviceDetail }}</div>
-        </div>
-      </div>
-
-      <!-- Card 2 -->
-      <div
-        class="bg-white border border-gray-100 rounded-xl p-5 relative overflow-hidden group hover:shadow-lg transition-all duration-300"
-      >
-        <div
-          class="absolute -right-6 -bottom-6 text-amber-50 opacity-50 transform rotate-12 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-500 ease-out"
-        >
-          <ArtSvgIcon icon="ri:timer-line" class="text-9xl" />
-        </div>
-        <div class="relative z-10">
-          <div class="flex items-start justify-between mb-4">
-            <div
-              class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-50 to-amber-100/50 flex items-center justify-center text-amber-600 shadow-sm group-hover:scale-110 transition-transform duration-300"
-            >
-              <ArtSvgIcon icon="ri:timer-line" class="text-lg" />
-            </div>
-            <span
-              v-if="stats.pendingRequestCount > 0"
-              class="bg-amber-50 text-amber-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-100"
-              >审核中</span
-            >
-            <span v-else class="bg-green-50 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-100"
-              >无</span
-            >
-          </div>
-          <div class="text-gray-500 text-xs mb-1 font-medium">待处理申请</div>
-          <div class="text-3xl font-bold mb-3 text-gray-900 tracking-tight">{{ stats.pendingRequestCount }}</div>
-          <div class="text-xs text-gray-400 mt-2">{{ stats.pendingRequestDetail }}</div>
-        </div>
-      </div>
-
-      <!-- Card 3 -->
-      <div
-        class="bg-white border border-gray-100 rounded-xl p-5 relative overflow-hidden group hover:shadow-lg transition-all duration-300"
-      >
-        <div
-          class="absolute -right-6 -bottom-6 text-cyan-50 opacity-50 transform rotate-12 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-500 ease-out"
-        >
-          <ArtSvgIcon icon="ri:calendar-check-line" class="text-9xl" />
-        </div>
-        <div class="relative z-10">
-          <div class="flex items-start justify-between mb-4">
-            <div
-              class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-50 to-cyan-100/50 flex items-center justify-center text-cyan-600 shadow-sm group-hover:scale-110 transition-transform duration-300"
-            >
-              <ArtSvgIcon icon="ri:calendar-check-line" class="text-lg" />
-            </div>
-          </div>
-          <div class="text-gray-500 text-xs mb-1 font-medium">使用天数</div>
-          <div class="text-3xl font-bold mb-3 text-gray-900 tracking-tight">{{ stats.daysInUse }}</div>
-          <div class="text-xs text-gray-400 mt-2">{{ stats.daysInUseDetail }}</div>
-        </div>
-      </div>
-
-      <!-- Card 4 -->
-      <div
-        class="bg-white border border-gray-100 rounded-xl p-5 relative overflow-hidden group hover:shadow-lg transition-all duration-300"
-      >
-        <div
-          class="absolute -right-6 -bottom-6 text-purple-50 opacity-50 transform rotate-12 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-500 ease-out"
-        >
-          <ArtSvgIcon icon="ri:hourglass-line" class="text-9xl" />
-        </div>
-        <div class="relative z-10">
-          <div class="flex items-start justify-between mb-4">
-            <div
-              class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100/50 flex items-center justify-center text-purple-600 shadow-sm group-hover:scale-110 transition-transform duration-300"
-            >
-              <ArtSvgIcon icon="ri:hourglass-line" class="text-lg" />
-            </div>
-            <span class="bg-gray-50 text-gray-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-gray-100">{{
-              stats.expiringCount > 0 ? '即将到期' : '无需续借'
-            }}</span>
-          </div>
-          <div class="text-gray-500 text-xs mb-1 font-medium">即将到期</div>
-          <div class="text-3xl font-bold mb-3 text-gray-900 tracking-tight">{{ stats.expiringCount }}</div>
-          <div class="text-xs text-gray-400 mt-2">{{ stats.expiringDetail }}</div>
+          <div class="stat-card-label">{{ card.label }}</div>
+          <div class="stat-card-value">{{ card.value }}</div>
+          <div class="stat-card-detail" :title="card.detail">{{ card.detail }}</div>
         </div>
       </div>
     </div>
 
     <!-- Quick Actions -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-8">
       <button
+        v-for="(act, i) in quickActions"
+        :key="i"
         type="button"
-        class="bg-white border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-3 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-        @click="showRequestModal = true"
+        class="quick-action group"
+        :class="`quick-action-${act.color}`"
+        @click="act.onClick"
       >
-        <div
-          class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center transition-transform duration-300 hover:scale-110"
-        >
-          <ArtSvgIcon icon="ri:add-circle-line" class="text-2xl" />
+        <div class="quick-action-icon">
+          <el-icon :size="22">
+            <component :is="act.icon" />
+          </el-icon>
         </div>
-        <span class="text-sm font-medium text-gray-700">设备申请</span>
-      </button>
-
-      <button
-        type="button"
-        class="bg-white border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-3 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
-        @click="showRepairModal = true"
-      >
-        <div
-          class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center transition-transform duration-300 hover:scale-110"
-        >
-          <ArtSvgIcon icon="ri:tools-line" class="text-2xl" />
-        </div>
-        <span class="text-sm font-medium text-gray-700">故障报修</span>
-      </button>
-
-      <button
-        type="button"
-        class="bg-white border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-3 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
-        @click="showReturnModal = true"
-      >
-        <div
-          class="w-12 h-12 rounded-full bg-green-50 text-green-600 flex items-center justify-center transition-transform duration-300 hover:scale-110"
-        >
-          <ArtSvgIcon icon="ri:exchange-line" class="text-2xl" />
-        </div>
-        <span class="text-sm font-medium text-gray-700">设备归还</span>
-      </button>
-
-      <button
-        type="button"
-        class="bg-white border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-3 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
-        @click="handleCustomerService"
-      >
-        <div
-          class="w-12 h-12 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center transition-transform duration-300 hover:scale-110"
-        >
-          <ArtSvgIcon icon="ri:customer-service-2-line" class="text-2xl" />
-        </div>
-        <span class="text-sm font-medium text-gray-700">联系客服</span>
+        <span class="quick-action-label">{{ act.label }}</span>
+        <span class="quick-action-arrow">
+          <el-icon :size="14"><ArrowRight /></el-icon>
+        </span>
       </button>
     </div>
 
     <!-- Requests List -->
-    <div class="bg-white border border-gray-100 rounded-xl p-6 min-h-[400px]">
-      <div class="flex items-center justify-between mb-8">
+    <div class="bg-white border border-gray-100 rounded-2xl p-6 md:p-7 min-h-[400px] shadow-sm">
+      <div class="flex items-center justify-between mb-6">
         <div>
           <h2 class="text-lg font-bold mb-1 text-gray-900">我的申请</h2>
           <p class="text-xs text-gray-500">查看您提交的申请记录</p>
@@ -182,22 +73,28 @@
           @click="showAllRequestsModal = true"
         >
           查看全部
-          <ArtSvgIcon icon="ri:arrow-right-line" />
+          <el-icon :size="14"><ArrowRight /></el-icon>
         </button>
       </div>
 
-      <div v-if="requestList.length > 0" class="flex flex-col gap-6">
-        <div v-for="req in requestList" :key="req.id" class="border-b border-gray-100 last:border-0 pb-6 last:pb-0">
-          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-2">
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-mono text-gray-400 uppercase">{{ req.id }}</span>
-              <span class="text-gray-300">|</span>
+      <div v-if="requestList.length > 0" class="flex flex-col gap-5">
+        <div
+          v-for="req in requestList"
+          :key="req.id"
+          class="req-item"
+        >
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-3">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="text-xs font-mono text-gray-400 tracking-wider">{{ req.id }}</span>
+              <span class="text-gray-200">|</span>
               <span class="text-sm font-medium text-gray-700">{{ req.type }}</span>
               <div
-                class="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-medium border"
+                class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border"
                 :class="getStatusClass(req.status)"
               >
-                <ArtSvgIcon :icon="getStatusIcon(req.status)" />
+                <el-icon :size="12">
+                  <component :is="getStatusIcon(req.status)" />
+                </el-icon>
                 <span>{{ req.statusText }}</span>
               </div>
             </div>
@@ -233,7 +130,7 @@
             </div>
 
             <!-- Date for Desktop -->
-            <div class="hidden md:block text-right">
+            <div class="hidden md:block text-right shrink-0">
               <div class="text-xs text-gray-400 mb-1">申请日期</div>
               <div class="text-sm font-medium text-gray-900">{{ req.date }}</div>
             </div>
@@ -242,9 +139,11 @@
       </div>
 
       <!-- Empty State -->
-      <div v-else class="flex flex-col items-center justify-center py-12 text-center">
-        <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-          <ArtSvgIcon icon="ri:inbox-2-line" class="text-3xl text-gray-300" />
+      <div v-else class="flex flex-col items-center justify-center py-16 text-center">
+        <div class="w-20 h-20 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center mb-4">
+          <el-icon :size="36" class="text-gray-300">
+            <Box />
+          </el-icon>
         </div>
         <div class="text-gray-500 font-medium">暂无申请记录</div>
         <div class="text-xs text-gray-400 mt-1">您还没有提交过任何资产申请</div>
@@ -264,6 +163,7 @@
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
   import { ElMessage } from 'element-plus'
+  import { Monitor, Bell, Sunny, Timer, Tools, RefreshRight, Service, ArrowRight, Box, Clock, CircleCheck, CircleClose, QuestionFilled, Plus } from '@element-plus/icons-vue'
   import { useUserStore } from '@/store/modules/user'
   import { getPersonalStats, getMyRequests, type PersonalStatsVO, type AssetRequestsVO } from '@/api/itam/personal'
   import DeviceRequestModal from './components/DeviceRequestModal.vue'
@@ -294,6 +194,60 @@
     expiringDetail: '-'
   })
 
+  /**
+   * 顶部 4 个统计卡片（柔和多色）
+   */
+  const statCards = computed(() => [
+    {
+      label: '我的设备',
+      value: stats.value.deviceCount,
+      detail: stats.value.deviceDetail,
+      icon: Monitor,
+      color: 'blue',
+      tagText: '正常',
+      tagClass: 'tag-green'
+    },
+    {
+      label: '待处理申请',
+      value: stats.value.pendingRequestCount,
+      detail: stats.value.pendingRequestDetail,
+      icon: Bell,
+      color: 'amber',
+      tagText: stats.value.pendingRequestCount > 0 ? '审核中' : '无',
+      tagClass: stats.value.pendingRequestCount > 0 ? 'tag-amber' : 'tag-green'
+    },
+    {
+      label: '使用天数',
+      value: stats.value.daysInUse,
+      detail: stats.value.daysInUseDetail,
+      icon: Sunny,
+      color: 'cyan',
+      tagText: '使用中',
+      tagClass: 'tag-cyan'
+    },
+    {
+      label: '即将到期',
+      value: stats.value.expiringCount,
+      detail: stats.value.expiringDetail,
+      icon: Timer,
+      color: 'purple',
+      tagText: stats.value.expiringCount > 0 ? '即将到期' : '无需续借',
+      tagClass: stats.value.expiringCount > 0 ? 'tag-purple' : 'tag-gray'
+    }
+  ])
+
+  const showRequestModal = ref(false)
+  const showRepairModal = ref(false)
+  const showReturnModal = ref(false)
+  const showAllRequestsModal = ref(false)
+
+  const quickActions = [
+    { label: '设备申请', icon: Plus, color: 'blue', onClick: () => (showRequestModal.value = true) },
+    { label: '故障报修', icon: Tools, color: 'amber', onClick: () => (showRepairModal.value = true) },
+    { label: '设备归还', icon: RefreshRight, color: 'green', onClick: () => (showReturnModal.value = true) },
+    { label: '联系客服', icon: Service, color: 'purple', onClick: handleCustomerService }
+  ]
+
   // 映射后的展示对象接口
   interface ViewRequestItem {
     id: string
@@ -308,10 +262,6 @@
   }
 
   const requestList = ref<ViewRequestItem[]>([])
-  const showRequestModal = ref(false)
-  const showRepairModal = ref(false)
-  const showReturnModal = ref(false)
-  const showAllRequestsModal = ref(false)
 
   const refreshData = async () => {
     try {
@@ -336,7 +286,7 @@
     }
   }
 
-  const handleCustomerService = () => {
+  function handleCustomerService() {
     ElMessage.info('暂无在线客服，如有问题请联系管理员')
   }
 
@@ -369,28 +319,28 @@
   const getStatusClass = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-500/10 border-yellow-500/20 text-yellow-500'
+        return 'bg-amber-50 border-amber-200 text-amber-600'
       case 'approved':
-        return 'bg-green-500/10 border-green-500/20 text-green-500'
+        return 'bg-green-50 border-green-200 text-green-600'
       case 'rejected':
       case 'canceled':
-        return 'bg-red-500/10 border-red-500/20 text-red-500'
+        return 'bg-red-50 border-red-200 text-red-500'
       default:
-        return 'bg-gray-500/10 border-gray-500/20 text-gray-500'
+        return 'bg-gray-50 border-gray-200 text-gray-500'
     }
   }
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'ri:time-line'
+        return Clock
       case 'approved':
-        return 'ri:checkbox-circle-line'
+        return CircleCheck
       case 'rejected':
       case 'canceled':
-        return 'ri:close-circle-line'
+        return CircleClose
       default:
-        return 'ri:question-fill'
+        return QuestionFilled
     }
   }
 
@@ -425,5 +375,210 @@
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: rgba(0, 0, 0, 0.2);
+  }
+
+  /* ============ 顶部统计卡（柔和多色） ============ */
+  .stat-card {
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    border-radius: 16px;
+    padding: 20px 22px;
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  }
+  .stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+  }
+  .stat-card-bg {
+    position: absolute;
+    right: -32px;
+    bottom: -32px;
+    transform: rotate(15deg);
+    opacity: 0.45;
+    transition: transform 0.5s ease, opacity 0.5s ease;
+    pointer-events: none;
+  }
+  .stat-card:hover .stat-card-bg {
+    transform: rotate(-8deg) scale(1.08);
+    opacity: 0.6;
+  }
+  .stat-card-deco {
+    display: block;
+  }
+  .stat-card-body {
+    position: relative;
+    z-index: 1;
+  }
+  .stat-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .stat-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease;
+  }
+  .stat-card:hover .stat-card-icon {
+    transform: scale(1.08) rotate(-4deg);
+  }
+  .stat-card-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .tag-green {
+    background: rgba(34, 197, 94, 0.1);
+    color: rgb(22, 163, 74);
+  }
+  .tag-amber {
+    background: rgba(245, 158, 11, 0.1);
+    color: rgb(217, 119, 6);
+  }
+  .tag-cyan {
+    background: rgba(6, 182, 212, 0.1);
+    color: rgb(8, 145, 178);
+  }
+  .tag-purple {
+    background: rgba(168, 85, 247, 0.1);
+    color: rgb(147, 51, 234);
+  }
+  .tag-gray {
+    background: rgba(107, 114, 128, 0.1);
+    color: rgb(107, 114, 128);
+  }
+  .stat-card-label {
+    font-size: 12px;
+    color: rgb(107, 114, 128);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .stat-card-value {
+    font-size: 30px;
+    font-weight: 700;
+    color: rgb(17, 24, 39);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-card-detail {
+    font-size: 12px;
+    color: rgb(156, 163, 175);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 蓝 / 琥珀 / 青 / 紫 主题 */
+  .stat-card-blue .stat-card-bg {
+    color: rgba(59, 130, 246, 0.12);
+  }
+  .stat-card-blue .stat-card-icon {
+    background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    color: #2563eb;
+  }
+  .stat-card-amber .stat-card-bg {
+    color: rgba(245, 158, 11, 0.14);
+  }
+  .stat-card-amber .stat-card-icon {
+    background: linear-gradient(135deg, #fef3c7, #fffbeb);
+    color: #d97706;
+  }
+  .stat-card-cyan .stat-card-bg {
+    color: rgba(6, 182, 212, 0.14);
+  }
+  .stat-card-cyan .stat-card-icon {
+    background: linear-gradient(135deg, #cffafe, #ecfeff);
+    color: #0891b2;
+  }
+  .stat-card-purple .stat-card-bg {
+    color: rgba(168, 85, 247, 0.14);
+  }
+  .stat-card-purple .stat-card-icon {
+    background: linear-gradient(135deg, #f3e8ff, #faf5ff);
+    color: #9333ea;
+  }
+
+  /* ============ 快捷操作 ============ */
+  .quick-action {
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    border-radius: 16px;
+    padding: 22px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  }
+  .quick-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.05);
+  }
+  .quick-action-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+  }
+  .quick-action:hover .quick-action-icon {
+    transform: scale(1.06) rotate(-4deg);
+  }
+  .quick-action-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgb(55, 65, 81);
+    flex: 1;
+  }
+  .quick-action-arrow {
+    color: rgb(209, 213, 219);
+    transition: color 0.3s ease, transform 0.3s ease;
+  }
+  .quick-action:hover .quick-action-arrow {
+    color: var(--brand);
+    transform: translateX(3px);
+  }
+  .quick-action-blue .quick-action-icon {
+    background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    color: #2563eb;
+  }
+  .quick-action-amber .quick-action-icon {
+    background: linear-gradient(135deg, #fef3c7, #fffbeb);
+    color: #d97706;
+  }
+  .quick-action-green .quick-action-icon {
+    background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+    color: #059669;
+  }
+  .quick-action-purple .quick-action-icon {
+    background: linear-gradient(135deg, #f3e8ff, #faf5ff);
+    color: #9333ea;
+  }
+
+  /* ============ 申请列表项 ============ */
+  .req-item {
+    border-bottom: 1px solid rgb(243, 244, 246);
+    padding-bottom: 20px;
+  }
+  .req-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
   }
 </style>

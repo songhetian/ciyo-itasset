@@ -64,36 +64,18 @@ public class ModelsServiceImpl extends BaseServiceImpl<ModelsMapper, ModelsEntit
             return wrapper;
         }
 
-        // 主表字段查询
-        // 型号名称 - 模糊查询
         if (StrUtil.isNotBlank(modelsEntity.getName())) {
             wrapper.like("t1.name", modelsEntity.getName());
         }
 
-        // 型号编码 - 模糊查询
         if (StrUtil.isNotBlank(modelsEntity.getModelNumber())) {
             wrapper.like("t1.model_number", modelsEntity.getModelNumber());
         }
 
-        // 厂商ID - 精确查询
-        if (ObjectUtil.isNotNull(modelsEntity.getManufacturerId())) {
-            wrapper.eq("t1.manufacturer_id", modelsEntity.getManufacturerId());
-        }
-
-        // 分类ID - 精确查询
         if (ObjectUtil.isNotNull(modelsEntity.getCategoryId())) {
             wrapper.eq("t1.category_id", modelsEntity.getCategoryId());
         }
 
-        // 折旧规则ID - 精确查询
-        if (ObjectUtil.isNotNull(modelsEntity.getDepreciationId())) {
-            wrapper.eq("t1.depreciation_id", modelsEntity.getDepreciationId());
-        }
-
-        // 报废年限 - 精确查询
-        if (ObjectUtil.isNotNull(modelsEntity.getEol())) {
-            wrapper.eq("t1.eol", modelsEntity.getEol());
-        }
         wrapper.eq("t1.deleted", 0);
         wrapper.orderByDesc("t1.create_time");
 
@@ -106,16 +88,10 @@ public class ModelsServiceImpl extends BaseServiceImpl<ModelsMapper, ModelsEntit
     private String getSortColumn(String column) {
         String underlineColumn = StrUtil.toUnderlineCase(column);
 
-        // 关联表字段
         if ("category_name".equals(underlineColumn)) {
             return "t2.name";
-        } else if ("manufacturer_name".equals(underlineColumn)) {
-            return "t3.name";
-        } else if ("depreciation_name".equals(underlineColumn)) {
-            return "t4.name";
         }
 
-        // 主表字段
         return "t1." + underlineColumn;
     }
 
@@ -138,5 +114,12 @@ public class ModelsServiceImpl extends BaseServiceImpl<ModelsMapper, ModelsEntit
             SseAsyncProcessUtils.setError("导入失败: " + e.getMessage());
             throw e;
         }
+    }
+
+    @Override
+    public List<ModelsVO> listByCategory(Long categoryId) {
+        ModelsEntity models = new ModelsEntity();
+        models.setCategoryId(categoryId);
+        return selectListVo(models);
     }
 }

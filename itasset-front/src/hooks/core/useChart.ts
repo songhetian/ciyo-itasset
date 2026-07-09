@@ -54,6 +54,7 @@ import { storeToRefs } from 'pinia'
 import { useSettingStore } from '@/store/modules/setting'
 import { getCssVar } from '@/utils/ui'
 import type { BaseChartProps, ChartThemeConfig, UseChartOptions } from '@/types/component/chart'
+import { watchDebounced } from '@vueuse/core'
 
 // 图表主题配置
 export const useChartOps = (): ChartThemeConfig => ({
@@ -670,7 +671,7 @@ export function useChartComponent<T extends BaseChartProps>(options: UseChartCom
   const setupWatchers = () => {
     // 监听自定义数据源
     if (watchSources.length > 0) {
-      const stopHandle = watch(watchSources, updateChart, { deep: true })
+      const stopHandle = watchDebounced(watchSources, updateChart, { deep: true, debounce: 150 })
       stopHandles.push(stopHandle)
     }
 

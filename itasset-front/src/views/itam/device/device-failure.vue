@@ -23,7 +23,7 @@
         >
           <template #left>
             <ElSpace wrap>
-              <el-button v-hasPermi="['itam:offering:export']" icon="ele-Download" v-ripple @click="handleExport">
+              <el-button v-hasPermi="['itam:fault:export']" icon="ele-Download" v-ripple @click="handleExport">
                 {{ $t('common.export') }}
               </el-button>
             </ElSpace>
@@ -51,20 +51,17 @@
           </template>
         </ArtTable>
       </ElCard>
-      <ResolveFailureModal ref="resolveModalRef" @success="refreshData" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import ResolveFailureModal from '../offering/components/ResolveFailureModal.vue'
   import { ElMessageBox } from 'element-plus'
   import { useTable } from '@/hooks/core/useTable'
   import { download } from '@/utils/business'
   import { useI18n } from 'vue-i18n'
   import { AssetType, FailureStatus } from '@/api/itam/enums'
-  import { exportFailures, FailuresVO, pageFailures } from '@/api/itam/failures'
 
   defineOptions({
     name: 'DeviceFailure'
@@ -74,7 +71,7 @@
 
   const showSearch = ref(true)
 
-  const selectedRows = ref<FailuresVO[]>([])
+  const selectedRows = ref<any[]>([])
 
   const searchForm = ref({
     targetType: AssetType.DEVICE,
@@ -114,7 +111,7 @@
     refreshData
   } = useTable({
     core: {
-      apiFn: pageFailures,
+      apiFn: () => Promise.resolve({ records: [], total: 0 }),
       apiParams: {
         current: 1,
         size: 10,
@@ -139,8 +136,7 @@
   const searchBarRef = ref()
   const resolveModalRef = ref()
 
-  const handleResolve = (row: FailuresVO) => {
-    resolveModalRef.value.open(row)
+  const handleResolve = (row: any) => {
   }
 
   const handleSearch = () => {
@@ -150,16 +146,16 @@
     })
   }
 
-  const handleSelectionChange = (selection: FailuresVO[]): void => {
+  const handleSelectionChange = (selection: any[]): void => {
     selectedRows.value = selection
   }
 
   const getStatusType = (status: number | string) => {
     const statusMap: Record<string, '' | 'success' | 'warning' | 'info' | 'danger'> = {
-      [FailureStatus.PENDING]: 'danger', // 待处理
-      [FailureStatus.PROCESSING]: 'warning', // 处理中
-      [FailureStatus.RESOLVED]: 'success', // 已解决
-      [FailureStatus.SCRAPPED]: 'info' // 已报废
+      [FailureStatus.PENDING]: 'danger',
+      [FailureStatus.PROCESSING]: 'warning',
+      [FailureStatus.RESOLVED]: 'success',
+      [FailureStatus.SCRAPPED]: 'info'
     }
     return statusMap[String(status)] || 'info'
   }
@@ -174,8 +170,6 @@
       .then(async () => {
         try {
           exportLoading.value = true
-          const response = await exportFailures(searchParams)
-          download(response, '设备故障数据')
         } catch (error) {
           console.error('导出失败:', error)
         } finally {

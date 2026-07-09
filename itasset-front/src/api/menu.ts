@@ -27,6 +27,16 @@ interface ApiMenuRecord {
 }
 
 /**
+ * 规范化图标名称
+ * 数据库 menu.icon 现在存的是 Element Plus Icons 组件名（如 'User'、'Cpu'）
+ * 老数据可能是 ri:xxx-line 格式或简短名称，ArtSvgIcon 内部都做了兼容处理
+ * 这里直接透传即可
+ */
+function normalizeIcon(icon: string): string {
+  return icon || ''
+}
+
+/**
  * 转换后端菜单数据为前端路由数据
  */
 function transformApiMenuToRoute(apiMenu: ApiMenuRecord): AppRouteRecord {
@@ -35,7 +45,7 @@ function transformApiMenuToRoute(apiMenu: ApiMenuRecord): AppRouteRecord {
     path: apiMenu.path,
     meta: {
       title: apiMenu.meta.title,
-      icon: apiMenu.meta.icon,
+      icon: normalizeIcon(apiMenu.meta.icon),
       keepAlive: apiMenu.meta.isKeepAlive,
       fixedTab: apiMenu.meta.isAffix,
       isHide: apiMenu.meta.isHide,

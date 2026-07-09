@@ -3,11 +3,11 @@
 <mapper namespace="com.ciyocloud.system.mapper.SysAnnouncementSendMapper">
     <select id="selectMyAnnouncementSendList" resultType="com.ciyocloud.system.vo.AnnouncementSendVO">
         select sas.id,
-        sas.annt_id,
+        sas.announcement_id as annt_id,
         sas.user_id,
-        sas.read_flag,
+        sas.is_read as read_flag,
         sa.title as title,
-        sa.msg_content as msg_content,
+        sa.content as msg_content,
         sa.sender as sender,
         sa.priority as priority,
         sa.msg_category,
@@ -17,13 +17,13 @@
         sa.open_page as open_page,
         sa.msg_abstract
         from sys_announcement_send sas
-        left join sys_announcement sa ON sas.annt_id = sa.id
+        left join sys_announcement sa ON sas.announcement_id = sa.id
             ${ew.getCustomSqlSegment}
     </select>
     <select id="selectUnReadAnnouncementList" resultType="com.ciyocloud.system.vo.UnReadAnnouncementVO">
         select id,
         title,
-        msg_content,
+        content as msg_content,
         msg_category,
         priority,
         sender,
@@ -35,7 +35,7 @@
         <if test="msgCategory != null and msgCategory != ''">
             and msg_category = #{msgCategory}
         </if>
-        and id IN (select annt_id from sys_announcement_send where user_id = #{userId} and read_flag = '0')
+        and id IN (select announcement_id from sys_announcement_send where user_id = #{userId} and is_read = '0')
         order by create_time DESC
     </select>
 </mapper>

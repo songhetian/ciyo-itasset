@@ -4,26 +4,31 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.ciyocloud.common.mybatis.service.BaseServiceImpl;
+import com.ciyocloud.common.exception.BusinessException;
+import com.ciyocloud.itam.entity.AllocationsEntity;
 import com.ciyocloud.itam.entity.DeviceEntity;
 import com.ciyocloud.itam.entity.ModelsEntity;
 import com.ciyocloud.itam.enums.AssetType;
 import com.ciyocloud.itam.enums.DeviceStatus;
+import com.ciyocloud.itam.event.AssetChangedEvent;
 import com.ciyocloud.itam.listener.DeviceImportListener;
+import com.ciyocloud.itam.mapper.DeviceDetailMapper;
 import com.ciyocloud.itam.mapper.DeviceMapper;
 import com.ciyocloud.itam.req.DevicePageReq;
-import com.ciyocloud.itam.service.AssetsMonthlyStatsService;
+import com.ciyocloud.itam.service.AllocationsService;
 import com.ciyocloud.itam.service.DeviceService;
 import com.ciyocloud.itam.service.ModelsService;
-import com.ciyocloud.itam.util.AssetCodeUtils;
+import com.ciyocloud.itam.service.base.BaseAssetService;
+import com.ciyocloud.itam.vo.DeviceDetailVO;
 import com.ciyocloud.itam.vo.DeviceVO;
+import com.ciyocloud.system.service.SysUserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.io.InputStream;
-import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +42,36 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
-public class DeviceServiceImpl extends BaseServiceImpl<DeviceMapper, DeviceEntity> implements DeviceService {
+public class DeviceServiceImpl extends BaseAssetService<DeviceMapper, DeviceEntity> implements DeviceService {
 
-    private final AssetsMonthlyStatsService assetsMonthlyStatsService;
-    private final AssetCodeUtils assetCodeUtils;
     private final ModelsService modelsService;
+    private final SysUserService sysUserService;
+    private final AllocationsService allocationsService;
+    private final DeviceDetailMapper deviceDetailMapper;
+
+    @Override
+    protected AssetType getAssetType() {
+        return AssetType.DEVICE;
+    }
+
+    @Override
+    protected String getCodeFieldName() {
+        return "device_no";
+    }
+
+    @Override
+    protected Long getCategoryId(DeviceEntity entity) {
+        ModelsEntity model = modelsService.getById(entity.getModelId());
+        if (model == null) {
+            throw new BusinessException("关联型号不存在");
+        }
+        return model.getCategoryId();
+    }
+
+    @Override
+    protected String getDuplicateCodeErrorMessage() {
+        return "设备编号已存在";
+    }
 
     @Override
     public Page<DeviceVO> queryPageVo(Page<DeviceEntity> page, DevicePageReq req) {
@@ -65,12 +95,8 @@ public class DeviceServiceImpl extends BaseServiceImpl<DeviceMapper, DeviceEntit
                     .like(StringUtils.hasText(req.getName()), "t1.name", req.getName())
                     .eq(StringUtils.hasText(req.getSerial()), "t1.serial", req.getSerial())
                     .eq(StringUtils.hasText(req.getDeviceNo()), "t1.device_no", req.getDeviceNo())
-                    .eq(StringUtils.hasText(req.getAssetTag()), "t1.asset_tag", req.getAssetTag())
                     .eq(req.getAssignedTo() != null, "t1.assigned_to", req.getAssignedTo())
-                    .like(StringUtils.hasText(req.getAssignedToName()), "u.nick_name", req.getAssignedToName())
-                    .eq(req.getLocationId() != null, "t1.location_id", req.getLocationId())
-                    .eq(req.getSupplierId() != null, "t1.supplier_id", req.getSupplierId())
-                    .eq(req.getDepreciationId() != null, "t1.depreciation_id", req.getDepreciationId());
+                    .like(StringUtils.hasText(req.getAssignedToName()), "u.nick_name", req.getAssignedToName());
         }
         queryWrapper.orderByDesc("t1.create_time");
         return queryWrapper;
@@ -89,8 +115,7 @@ public class DeviceServiceImpl extends BaseServiceImpl<DeviceMapper, DeviceEntit
         boolean result = updateBatchById(list);
         if (result) {
             for (Long id : ids) {
-                // 重新计算当前月份的统计数据
-                assetsMonthlyStatsService.recalculateAssetStats(AssetType.DEVICE, id, LocalDate.now());
+                eventPublisher.publishEvent(new AssetChangedEvent(AssetType.DEVICE, id, AssetChangedEvent.ChangeType.UPDATE));
             }
         }
         return result;
@@ -103,14 +128,13 @@ public class DeviceServiceImpl extends BaseServiceImpl<DeviceMapper, DeviceEntit
         for (Long id : ids) {
             DeviceEntity entity = new DeviceEntity();
             entity.setId(id);
-            entity.setAssetsStatus(DeviceStatus.PENDING);
+            entity.setAssetsStatus(DeviceStatus.IN_STOCK);
             list.add(entity);
         }
         boolean result = updateBatchById(list);
         if (result) {
             for (Long id : ids) {
-                // 重新计算当前月份的统计数据
-                assetsMonthlyStatsService.recalculateAssetStats(AssetType.DEVICE, id, LocalDate.now());
+                eventPublisher.publishEvent(new AssetChangedEvent(AssetType.DEVICE, id, AssetChangedEvent.ChangeType.UPDATE));
             }
         }
         return result;
@@ -123,83 +147,47 @@ public class DeviceServiceImpl extends BaseServiceImpl<DeviceMapper, DeviceEntit
         return baseMapper.selectSummaryStats(now, soonDate);
     }
 
-
-    @Override
-    public boolean save(DeviceEntity entity) {
-        if (StrUtil.isBlank(entity.getDeviceNo())) {
-            // 自动生成
-            ModelsEntity model = modelsService.getById(entity.getModelId());
-            if (model == null) {
-                throw new RuntimeException("关联型号不存在");
-            }
-            entity.setDeviceNo(assetCodeUtils.generate(model.getCategoryId()));
-        } else {
-            // 查重
-            long count = count(new QueryWrapper<DeviceEntity>()
-                    .eq("device_no", entity.getDeviceNo())
-                    .ne(entity.getId() != null, "id", entity.getId()));
-            if (count > 0) {
-                throw new RuntimeException("设备编号已存在");
-            }
-        }
-
-        boolean result = super.save(entity);
-        if (result && entity.getId() != null) {
-            // 异步同步统计数据
-            assetsMonthlyStatsService.saveOrUpdateStatsByAsset(AssetType.DEVICE, entity.getId());
-        }
-        return result;
-    }
-
-    @Override
-    public boolean updateById(DeviceEntity entity) {
-        if (StrUtil.isNotBlank(entity.getDeviceNo())) {
-            // 查重
-            long count = count(new QueryWrapper<DeviceEntity>()
-                    .eq("device_no", entity.getDeviceNo())
-                    .ne(entity.getId() != null, "id", entity.getId()));
-            if (count > 0) {
-                throw new RuntimeException("设备编号已存在");
-            }
-        }
-
-        boolean result = super.updateById(entity);
-        if (result && entity.getId() != null) {
-            // 重新计算当前月份的统计数据
-            assetsMonthlyStatsService.recalculateAssetStats(AssetType.DEVICE, entity.getId(), LocalDate.now());
-        }
-        return result;
-    }
-
-    @Override
-    public boolean removeById(Serializable id) {
-        boolean result = super.removeById(id);
-        if (result) {
-            // 删除该资产的所有统计数据
-            assetsMonthlyStatsService.deleteStatsByAsset(AssetType.DEVICE, (Long) id);
-        }
-        return result;
-    }
-
-
     @Override
     public boolean removeDevicesByIds(List<Long> ids) {
-        boolean result = super.removeByIds(ids);
-        if (result) {
-            for (Long id : ids) {
-                // 删除该资产的所有统计数据
-                assetsMonthlyStatsService.deleteStatsByAsset(AssetType.DEVICE, id);
-            }
-        }
-        return result;
+        return removeWithStats(ids);
     }
 
     @Override
     public void importDevices(String progressKey, InputStream inputStream, Long userId) {
-        DeviceImportListener listener = new DeviceImportListener(progressKey, userId);
+        DeviceImportListener listener = new DeviceImportListener(
+                progressKey, userId,
+                this, modelsService, sysUserService, allocationsService, eventPublisher);
         EasyExcel.read(inputStream, DeviceVO.class, listener)
                 .sheet()
                 .doRead();
+    }
+
+    @Override
+    public boolean allocate(AllocationsEntity allocation) {
+        allocation.setItemType(AssetType.DEVICE);
+        return allocationsService.allocate(allocation);
+    }
+
+    @Override
+    public boolean deallocate(Long id) {
+        return allocationsService.deallocate(id);
+    }
+
+    @Override
+    public DeviceDetailVO getDeviceDetail(Long id) {
+        return deviceDetailMapper.selectDeviceDetailById(id);
+    }
+
+    @Override
+    public DeviceEntity getByDeviceNo(String deviceNo) {
+        QueryWrapper<DeviceEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("device_no", deviceNo);
+        return baseMapper.selectOne(queryWrapper);
+    }
+
+    @Override
+    public Long countDevices() {
+        return count(new QueryWrapper<DeviceEntity>().eq("deleted", 0));
     }
 
 }

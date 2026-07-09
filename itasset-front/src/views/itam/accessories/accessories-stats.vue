@@ -6,36 +6,12 @@
       <ArtStatsCard title="即将过保" :count="summary.soonToExpire" icon="ri:time-line" icon-style="bg-orange-500" />
       <ArtStatsCard title="低库存" :count="summary.lowStock" icon="ri:inbox-line" icon-style="bg-gray-500" />
     </div>
-
-    <!-- 月度价值趋势图 -->
-    <div class="art-card p-5 mt-4">
-      <div class="art-card-header">
-        <div class="title">
-          <h4>月度价值趋势</h4>
-        </div>
-      </div>
-      <ArtLineChart
-        height="400px"
-        :data="chartData"
-        :xAxisData="xAxisData"
-        :showLegend="false"
-        :showAxisLabel="true"
-        :showAxisLine="false"
-        :showSplitLine="true"
-        :axisLabelRotate="45"
-      />
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
-  import {
-    getAccessoriesStatsSummary,
-    getAccessoriesMonthlyValue,
-    AccessoryStatsSummary,
-    MonthlyValueStat
-  } from '@/api/itam/accessories'
+  import { getAccessoriesStatsSummary, AccessoryStatsSummary } from '@/api/itam/accessories'
   import ArtStatsCard from '@/components/core/cards/art-stats-card/index.vue'
 
   defineOptions({
@@ -49,9 +25,6 @@
     soonToExpire: 0
   })
 
-  const chartData = ref<{ name: string; data: number[] }[]>([])
-  const xAxisData = ref<string[]>([])
-
   // 加载统计摘要
   const loadSummary = async () => {
     try {
@@ -62,27 +35,8 @@
     }
   }
 
-  // 加载月度数据
-  const loadMonthlyData = async () => {
-    try {
-      const data = await getAccessoriesMonthlyValue()
-      if (data && Array.isArray(data)) {
-        xAxisData.value = data.map((item: MonthlyValueStat) => item.statsMonth)
-        chartData.value = [
-          {
-            name: '配件价值',
-            data: data.map((item: MonthlyValueStat) => item.totalValue)
-          }
-        ]
-      }
-    } catch (error) {
-      console.error('加载月度数据失败:', error)
-    }
-  }
-
   onMounted(() => {
     loadSummary()
-    loadMonthlyData()
   })
 </script>
 

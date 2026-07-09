@@ -79,8 +79,6 @@ sa-token:
 
 # 表单数据存储到哪里
 platform:
-  gen: #代码生成是否启用
-    enabled: true
   form-file: #表单文件上传配置
     path-mode: relative #路径模式：absolute绝对路径 / relative相对路径
     relative-path-prefix: /u/ #相对路径前缀

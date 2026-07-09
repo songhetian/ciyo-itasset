@@ -11,35 +11,25 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum DeviceStatus implements IDictEnum<Integer> {
+public enum DeviceStatus implements IDictEnum<String> {
 
-    /**
-     * pending
-     */
-    PENDING(1, "闲置"),
+    IN_STOCK("in_stock", "在库"),
 
-    /**
-     * 在用
-     */
-    DEPLOYED(2, "在用"),
+    USING("using", "使用中"),
 
-    /**
-     * 故障
-     */
-    FAULT(4, "故障"),
+    MAINTENANCE("maintenance", "维修中"),
 
-    /**
-     * 报废
-     */
-    SCRAPPED(10, "报废");
+    FAULT("fault", "故障"),
+
+    SCRAPPED("scrapped", "已报废");
 
     @EnumValue
     @JsonValue
-    private final Integer code;
+    private final String code;
     private final String info;
 
     @Override
-    public Integer getValue() {
+    public String getValue() {
         return this.code;
     }
 

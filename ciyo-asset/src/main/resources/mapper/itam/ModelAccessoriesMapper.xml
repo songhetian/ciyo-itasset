@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ciyocloud.itam.mapper.ModelAccessoriesMapper">
+
+    <select id="selectByModelId" resultType="com.ciyocloud.itam.entity.ModelAccessoriesEntity">
+        SELECT * FROM itam_model_accessories WHERE model_id = #{modelId} AND deleted = 0
+    </select>
+
+    <delete id="deleteByModelId">
+        UPDATE itam_model_accessories SET deleted = 1 WHERE model_id = #{modelId}
+    </delete>
+</mapper>

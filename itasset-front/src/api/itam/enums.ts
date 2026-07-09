@@ -7,36 +7,12 @@ export enum AssetType {
   /**
    * 配件
    */
-  ACCESSORY = 'accessory',
-
-  /**
-   * 耗材
-   */
-  CONSUMABLE = 'consumable',
-
-  /**
-   * 软件授权
-   */
-  LICENSE = 'license',
-
-  /**
-   * 服务
-   */
-  SERVICE = 'service',
-
-  /**
-   * 其他
-   */
-  OTHER = 'other'
+  ACCESSORY = 'accessory'
 }
 
 export const AssetTypeMap: Record<AssetType, string> = {
   [AssetType.DEVICE]: '设备',
-  [AssetType.ACCESSORY]: '配件',
-  [AssetType.CONSUMABLE]: '耗材',
-  [AssetType.LICENSE]: '软件授权',
-  [AssetType.SERVICE]: '服务',
-  [AssetType.OTHER]: '其他'
+  [AssetType.ACCESSORY]: '配件'
 }
 
 export const AssetTypeOptions = Object.values(AssetType).map((value) => ({

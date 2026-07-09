@@ -1,76 +1,37 @@
 package com.ciyocloud.itam.req;
 
 import com.ciyocloud.common.entity.request.BaseRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDate;
-
-/**
- * 设备管理分页查询请求
- */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class DevicePageReq extends BaseRequest {
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 资产标签
-     */
+    @Size(max = 50, message = "资产标签长度不能超过50")
     private String assetTag;
 
-    /**
-     * 设备编号
-     */
+    @Size(max = 50, message = "设备编号长度不能超过50")
     private String deviceNo;
 
-    /**
-     * 关联型号 ID
-     */
     private Long modelId;
 
-    /**
-     * 状态
-     */
+    @Min(value = 0, message = "状态值最小为0")
+    @Max(value = 10, message = "状态值最大为10")
     private Integer assetsStatus;
 
-    /**
-     * 序列号
-     */
+    @Size(max = 100, message = "序列号长度不能超过100")
     private String serial;
 
-    /**
-     * 资产名称
-     */
+    @Size(max = 100, message = "设备名称长度不能超过100")
     private String name;
 
-    /**
-     * 购买日期
-     */
-    private LocalDate purchaseDate;
-
-    /**
-     * 分配给谁 (User ID)
-     */
     private Long assignedTo;
 
-    /**
-     * 分配给谁名称
-     */
+    @Size(max = 50, message = "分配人名称长度不能超过50")
     private String assignedToName;
-
-    /**
-     * 物理位置 ID
-     */
-    private Long locationId;
-
-    /**
-     * 供应商 ID
-     */
-    private Long supplierId;
-
-    /**
-     * 关联折旧规则 ID
-     */
-    private Long depreciationId;
 }

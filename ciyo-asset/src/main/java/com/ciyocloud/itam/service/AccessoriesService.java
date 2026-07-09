@@ -64,4 +64,11 @@ public interface AccessoriesService extends BaseService<AccessoriesEntity> {
      */
     void importData(InputStream inputStream, String originalFilename, String progressKey, Long userId);
 
+    /**
+     * 统计配件总数量
+     *
+     * @return 配件总数量
+     */
+    Long sumQuantity();
+
 }

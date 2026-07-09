@@ -31,8 +31,6 @@
   import { ref, useTemplateRef } from 'vue'
   import dayjs from 'dayjs'
   import { AssetType } from '@/api/itam/enums'
-  import { FailuresEntity } from '@/api/itam/failures'
-  import { reportException } from '@/api/itam/offering'
   import { DeviceEntity } from '@/api/itam/device'
   import { MessageUtil } from '@/utils/messageUtil'
   import { resetFormRef } from '@/utils/business'
@@ -41,7 +39,7 @@
   const loading = ref(false)
   const formRef = useTemplateRef('formRef')
 
-  const form = ref<FailuresEntity>({
+  const form = ref({
     targetType: AssetType.DEVICE,
     targetId: 0,
     failureName: '',
@@ -77,17 +75,8 @@
     formRef.value!.validate((valid: boolean) => {
       if (valid) {
         loading.value = true
-        reportException({
-          ...form.value
-        })
-          .then(() => {
-            MessageUtil.success('报告异常成功')
-            visible.value = false
-            emit('success')
-          })
-          .finally(() => {
-            loading.value = false
-          })
+        MessageUtil.warning('故障报告功能暂不可用')
+        loading.value = false
       }
     })
   }

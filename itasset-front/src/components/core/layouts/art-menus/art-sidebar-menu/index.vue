@@ -11,6 +11,24 @@
 
       <ElScrollbar style="height: calc(100% - 135px)">
         <ul>
+          <li class="dual-home-item" @click="navigateToHome">
+            <ElTooltip
+              effect="dark"
+              content="首页"
+              placement="right"
+              :offset="15"
+              :hide-after="0"
+              :disabled="dualMenuShowText"
+            >
+              <div
+                :class="{ 'is-active': route.path === homePath }"
+                :style="{ height: dualMenuShowText ? '60px' : '46px' }"
+              >
+                <ArtSvgIcon class="menu-icon text-g-700 dark:text-g-800" icon="ri:home-3-line" />
+                <span v-if="dualMenuShowText" class="text-md text-g-700">首页</span>
+              </div>
+            </ElTooltip>
+          </li>
           <li v-for="menu in firstLevelMenus" :key="menu.path" @click="handleMenuJump(menu, true)">
             <ElTooltip
               class="box-item"
@@ -90,7 +108,12 @@
           :show-timeout="50"
           :hide-timeout="50"
         >
-          <SidebarSubmenu :list="menuList" :isMobile="isMobileMode" :theme="getMenuTheme" @close="handleMenuClose" />
+          <SidebarSubmenu
+            :list="displayMenuList"
+            :isMobile="isMobileMode"
+            :theme="getMenuTheme"
+            @close="handleMenuClose"
+          />
         </ElMenu>
       </ElScrollbar>
 
@@ -134,7 +157,6 @@
   const { getMenuOpenWidth, menuType, uniqueOpened, dualMenuShowText, menuOpen, getMenuTheme } = storeToRefs(settingStore)
 
   // 组件内部状态
-  const defaultOpenedMenus = ref<string[]>([])
   const isMobileMode = ref(false)
   const showMobileModal = ref(false)
 
@@ -157,9 +179,35 @@
   const firstLevelMenuPath = computed(() => route.matched[0]?.path)
   const routerPath = computed(() => String(route.meta.activePath || route.path))
 
+  const { homePath } = useCommon()
+
   // 菜单数据
   const firstLevelMenus = computed(() => {
     return useMenuStore().menuList.filter((menu) => !menu.meta.isHide)
+  })
+
+  // 默认不展开任何菜单（只显示一级菜单）
+  const defaultOpenedMenus = computed(() => {
+    return []
+  })
+
+  /**
+   * 注入 Home 虚拟菜单项
+   * 与一级菜单完全一致的渲染方式，混入到 menuList 最前面
+   */
+  const homeMenuItem = {
+    name: 'Home',
+    path: homePath,
+    meta: {
+      title: '首页',
+      icon: 'ri:home-3-line',
+      isHide: false,
+      isKeepAlive: false
+    }
+  } as any
+
+  const displayMenuList = computed(() => {
+    return [homeMenuItem, ...menuList.value]
   })
 
   const menuList = computed(() => {
@@ -233,8 +281,6 @@
     }
     return []
   }
-
-  const { homePath } = useCommon()
 
   /**
    * 导航到首页

@@ -90,17 +90,6 @@
               {{ row.name }}
             </el-link>
           </template>
-          <template #imageUrl="{ row }">
-            <el-image
-              v-if="row.imageUrl"
-              :src="row.imageUrl"
-              :preview-src-list="[row.imageUrl]"
-              style="width: 50px; height: 50px; border-radius: 4px"
-              fit="cover"
-              preview-teleported
-            />
-            <span v-else class="text-gray-400">暂无图片</span>
-          </template>
           <template #assignedToName="{ row }">
             <el-tag v-if="row.assignedToName" type="success">{{ row.assignedToName }}</el-tag>
             <el-tag v-else type="info">未分配</el-tag>
@@ -183,7 +172,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="设备编号" prop="deviceNo">
-              <el-input v-model="form.deviceNo" placeholder="不填则保存时自动生成" clearable />
+              <el-input v-model="form.deviceNo" placeholder="自动生成" clearable disabled />
               <div class="auto-gen-hint" v-if="!isEdit">
                 <el-icon><MagicStick /></el-icon>
                 <span>选择型号后，保存时将自动生成设备编号</span>
@@ -200,45 +189,10 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="24">
-            <el-form-item label="设备图片" prop="imageUrl">
-              <ImageUpload v-model:value="form.imageUrl" />
-            </el-form-item>
-          </el-col>
         </el-row>
-
         <!-- 更多信息 -->
         <h3 class="font-bold border-l-4 border-primary pl-3 mb-4 text-sm mt-6">更多信息</h3>
         <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="物理位置" prop="locationId">
-              <el-tree-select
-                v-model="form.locationId"
-                :data="locationOptions"
-                check-strictly
-                :render-after-expand="false"
-                placeholder="请选择位置"
-                clearable
-                node-key="id"
-                :props="{ label: 'name', children: 'children' }"
-                class="!w-full"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="供应商" prop="supplierId">
-              <el-select v-model="form.supplierId" placeholder="请选择供应商" clearable filterable class="!w-full">
-                <el-option v-for="item in supplierOptions" :key="item.id" :label="item.name" :value="item.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="折旧规则" prop="depreciationId">
-              <el-select v-model="form.depreciationId" placeholder="请选择折旧规则" clearable filterable class="!w-full">
-                <el-option v-for="item in depreciationOptions" :key="item.id" :label="item.name" :value="item.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
           <el-col :span="12">
             <el-form-item label="购买日期" prop="purchaseDate">
               <el-date-picker
@@ -250,11 +204,6 @@
                 class="!w-full"
               >
               </el-date-picker>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="购买成本" prop="purchaseCost">
-              <el-input-number v-model="form.purchaseCost" :min="0" :precision="2" placeholder="请输入购买成本" class="!w-full" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -310,9 +259,6 @@
     recoverDevice,
     batchPrintDeviceLabels
   } from '@/api/itam/device'
-  import { listSuppliers } from '@/api/itam/suppliers'
-  import { listLocations } from '@/api/itam/locations'
-  import { listDepreciations } from '@/api/itam/depreciations'
   import { listModels } from '@/api/itam/models'
   import { getCategoriesTree, CategoriesEntity } from '@/api/itam/categories'
   import { AssetType } from '@/api/itam/enums'
@@ -322,7 +268,6 @@
   import { MessageUtil } from '@/utils/messageUtil'
   import { download, downloadPdf, resetFormRef } from '@/utils/business'
   import { useI18n } from 'vue-i18n'
-  import ImageUpload from '@/components/business/image-upload/index.vue'
   import AllocateModal from './components/AllocateModal.vue'
   import DeviceExceptionModal from './components/DeviceExceptionModal.vue'
   import DeviceDetailDrawer from './components/DeviceDetailDrawer.vue'
@@ -351,9 +296,6 @@
   const selectedRows = ref<DeviceEntity[]>([])
 
   // 下拉选项数据
-  const supplierOptions = ref<any[]>([])
-  const locationOptions = ref<any[]>([])
-  const depreciationOptions = ref<any[]>([])
   const modelOptions = ref<any[]>([])
   const categoryOptions = ref<CategoriesEntity[]>([])
 
@@ -383,34 +325,6 @@
   const handleGoToModels = () => {
     open.value = false
     router.push('/itam/models')
-  }
-
-  // 加载选项数据
-  const loadSuppliers = async () => {
-    try {
-      const data = await listSuppliers()
-      supplierOptions.value = data || []
-    } catch (error) {
-      console.error('加载供应商失败:', error)
-    }
-  }
-
-  const loadLocations = async () => {
-    try {
-      const data = await listLocations()
-      locationOptions.value = data || []
-    } catch (error) {
-      console.error('加载位置失败:', error)
-    }
-  }
-
-  const loadDepreciations = async () => {
-    try {
-      const data = await listDepreciations()
-      depreciationOptions.value = data || []
-    } catch (error) {
-      console.error('加载折旧规则失败:', error)
-    }
   }
 
   const loadModels = async () => {
@@ -489,12 +403,7 @@
         { prop: 'serial', label: '序列号', minWidth: 140 },
         { prop: 'assignedToName', label: '使用人', minWidth: 140, useSlot: true },
         { prop: 'assetsStatus', label: '状态', minWidth: 140, useSlot: true },
-        { prop: 'imageUrl', label: '设备图片', minWidth: 120, useSlot: true },
         { prop: 'modelName', label: '型号', minWidth: 150 },
-        { prop: 'locationName', label: '存放位置', minWidth: 120 },
-        { prop: 'supplierName', label: '供应商', minWidth: 120 },
-        { prop: 'depreciationName', label: '折旧规则', minWidth: 120 },
-        { prop: 'purchaseCost', label: '购买成本', minWidth: 120 },
         { prop: 'purchaseDate', label: '购买日期', minWidth: 120 },
         { prop: 'warrantyDate', label: '过保日期', minWidth: 120 },
         { prop: 'description', label: '描述', minWidth: 200 },
@@ -526,16 +435,11 @@
 
   const form = ref<DeviceEntity>({
     id: undefined,
-    modelId: '',
+    modelId: 0,
     serial: '',
     name: '',
-    imageUrl: '',
     purchaseDate: '',
-    purchaseCost: '',
     warrantyDate: '',
-    locationId: '',
-    supplierId: '',
-    depreciationId: '',
     description: '',
     deviceNo: '',
     categoryId: undefined
@@ -573,16 +477,11 @@
   const reset = () => {
     form.value = {
       id: undefined,
-      modelId: '',
+      modelId: 0,
       serial: '',
       name: '',
-      imageUrl: '',
       purchaseDate: '',
-      purchaseCost: '',
       warrantyDate: '',
-      locationId: '',
-      supplierId: '',
-      depreciationId: '',
       description: '',
       deviceNo: '',
       categoryId: undefined
@@ -594,9 +493,6 @@
   const handleAdd = () => {
     reset()
     // 重新加载下拉选项数据，确保数据是最新的
-    loadSuppliers()
-    loadLocations()
-    loadDepreciations()
     loadModels()
     loadCategories()
     open.value = true
@@ -607,9 +503,6 @@
   const handleUpdate = (row: DeviceEntity) => {
     reset()
     // 重新加载下拉选项数据，确保数据是最新的
-    loadSuppliers()
-    loadLocations()
-    loadDepreciations()
     loadModels()
     loadCategories()
     if (row.id) {
