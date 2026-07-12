@@ -34,10 +34,7 @@ export class AccessoryRepository extends BaseRepository<any> implements IAccesso
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        brands: { include: { brand: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
@@ -53,9 +50,7 @@ export class AccessoryRepository extends BaseRepository<any> implements IAccesso
     if (brandIds && brandIds.length > 0) {
       createData.brands = { create: brandIds.map((brandId: number) => ({ brandId })) }
     }
-    return super.create(createData, {
-      brands: { include: { brand: true } }
-    })
+    return super.create(createData)
   }
 
   async update(id: number, data: UpdateAccessoryInput): Promise<any | null> {
@@ -67,9 +62,7 @@ export class AccessoryRepository extends BaseRepository<any> implements IAccesso
         create: brandIds.map((brandId: number) => ({ brandId }))
       }
     }
-    return super.update(id, updateData, {
-      brands: { include: { brand: true } }
-    })
+    return super.update(id, updateData)
   }
 
   async findByIds(ids: number[]): Promise<any[]> {

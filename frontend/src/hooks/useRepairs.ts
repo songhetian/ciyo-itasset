@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { repairApi } from '../api/repair';
-import type { RepairQueryParams, CreateRepairRequest, UpdateRepairRequest, ApproveRepairRequest } from '../api/repair';
+import type { RepairQueryParams, CreateRepairRequest, UpdateRepairRequest } from '../api/repair';
 
 const REPAIR_QUERY_KEY = 'repairs';
 
@@ -11,7 +11,7 @@ export function useRepairs(params?: RepairQueryParams) {
   });
 }
 
-export function useRepairById(id: string) {
+export function useRepairById(id: number) {
   return useQuery({
     queryKey: [REPAIR_QUERY_KEY, id],
     queryFn: () => repairApi.getRepairById(id),
@@ -34,7 +34,7 @@ export function useUpdateRepair() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateRepairRequest }) =>
+    mutationFn: ({ id, data }: { id: number; data: UpdateRepairRequest }) =>
       repairApi.updateRepair(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY] });
@@ -47,22 +47,33 @@ export function useDeleteRepair() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => repairApi.deleteRepair(id),
+    mutationFn: (id: number) => repairApi.deleteRepair(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY] });
     },
   });
 }
 
-export function useApproveRepair() {
+export function useStartRepair() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: ApproveRepairRequest }) =>
-      repairApi.approveRepair(id, data),
-    onSuccess: (_, variables) => {
+    mutationFn: (id: number) => repairApi.startRepair(id),
+    onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY, variables.id] });
+      queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY, id] });
+    },
+  });
+}
+
+export function useCompleteRepair() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => repairApi.completeRepair(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [REPAIR_QUERY_KEY, id] });
     },
   });
 }

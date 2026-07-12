@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react';
 import { Spin } from '@arco-design/web-react';
 import Layout from './pages/layout';
 import { useStore } from './store';
+import { useMe } from './hooks/useAuth';
+import { getToken } from './lib/request';
 
 const Login = lazy(() => import('./pages/login'));
 const DashboardWorkplace = lazy(() => import('./pages/dashboard/workplace'));
@@ -60,33 +62,42 @@ const SysFileList = lazy(() => import('./pages/sys-files/SysFileList'));
 const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'));
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { userInfo, userLoading } = useStore();
-  
-  if (userLoading) {
+  const { userInfo, userLoading, setUserLoading } = useStore();
+  const hasToken = !!getToken();
+  const { isFetching } = useMe({ enabled: hasToken });
+
+  if (userLoading || isFetching) {
     return (
       <Layout>
         <Spin />
       </Layout>
     );
   }
-  
+
   const isLoggedIn = !!userInfo.name;
-  
+
   if (!isLoggedIn) {
     return <Redirect to="/login" />;
   }
-  
+
   return <Layout>{children}</Layout>;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { userInfo } = useStore();
+  const hasToken = !!getToken();
+
+  // 有 token 但 userInfo 为空（页面刷新），跳首页让 PrivateRoute 恢复登录状态
+  if (hasToken && !userInfo.name) {
+    return <Redirect to="/dashboard/workplace" />;
+  }
+
   const isLoggedIn = !!userInfo.name;
-  
+
   if (isLoggedIn) {
     return <Redirect to="/dashboard/workplace" />;
   }
-  
+
   return children;
 }
 

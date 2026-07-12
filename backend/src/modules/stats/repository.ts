@@ -24,13 +24,13 @@ export class StatsRepository {
   }
 
   async getPendingFailuresCount(): Promise<number> {
-    return this.prisma.failure.count({
+    return this.prisma.fault.count({
       where: { deleted: false, status: 'pending' }
     })
   }
 
   async getProcessingMaintenanceCount(): Promise<number> {
-    return this.prisma.maintenance.count({
+    return this.prisma.repair.count({
       where: { deleted: false, status: 'in_progress' }
     })
   }

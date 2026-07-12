@@ -5,15 +5,15 @@ import type { OperationLogListQuery } from './schema.js'
 
 export class OperationLogRepository extends BaseRepository<any> {
   constructor(prisma: PrismaClient) {
-    super(prisma, 'operationLog', { field: 'deleted', activeValue: false, removedValue: true })
+    super(prisma, 'OperationLog', { field: 'deleted', activeValue: false, removedValue: true })
   }
 
   async findPage(params: OperationLogListQuery): Promise<PaginatedResult<any>> {
     const { pageNum, pageSize, operatorId, operationType, entityType, entityId, startTime, endTime } = params
     const where: any = {}
     if (operatorId !== undefined) where.operatorId = operatorId
-    if (operationType !== undefined && operationType !== '') where.operationType = operationType
-    if (entityType !== undefined && entityType !== '') where.entityType = entityType
+    if (operationType !== undefined) where.operationType = operationType
+    if (entityType !== undefined) where.entityType = entityType
     if (entityId !== undefined) where.entityId = entityId
     if (startTime || endTime) {
       where.operationTime = {}
@@ -32,8 +32,8 @@ export class OperationLogRepository extends BaseRepository<any> {
     const { operatorId, operationType, entityType, entityId, startTime, endTime } = params
     const where: any = { deleted: false }
     if (operatorId !== undefined) where.operatorId = operatorId
-    if (operationType !== undefined && operationType !== '') where.operationType = operationType
-    if (entityType !== undefined && entityType !== '') where.entityType = entityType
+    if (operationType !== undefined) where.operationType = operationType
+    if (entityType !== undefined) where.entityType = entityType
     if (entityId !== undefined) where.entityId = entityId
     if (startTime || endTime) {
       where.operationTime = {}

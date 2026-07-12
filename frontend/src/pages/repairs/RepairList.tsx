@@ -23,16 +23,14 @@ import {
   IconClose,
 } from '@arco-design/web-react/icon';
 import { Link } from 'react-router-dom';
-import { useRepairs, useDeleteRepair, useApproveRepair } from '../../hooks/useRepairs';
-import type { Repair, RepairStatus, RepairPriority } from '../../api/repair';
+import { useRepairs, useDeleteRepair, useStartRepair, useCompleteRepair } from '../../hooks/useRepairs';
+import type { Repair, RepairStatus } from '../../api/repair';
 import { useSearchParams } from '../../hooks/useSearchParams';
 
 export const REPAIR_STATUS_MAP: Record<RepairStatus, { text: string; color: string }> = {
-  pending: { text: '待审批', color: 'arcoblue' },
-  approved: { text: '已批准', color: 'arcoblue' },
-  rejected: { text: '已拒绝', color: 'gray' },
-  in_repair: { text: '维修中', color: 'orange' },
-  completed: { text: '已完成', color: 'gray' },
+  pending: { text: '待处理', color: 'arcoblue' },
+  in_progress: { text: '维修中', color: 'orange' },
+  completed: { text: '已完成', color: 'green' },
   cancelled: { text: '已取消', color: 'gray' },
 };
 
@@ -59,27 +57,25 @@ export function RepairList() {
     pageNum: 1,
     pageSize: 20,
   });
-  const [approveModalVisible, setApproveModalVisible] = useState(false);
-  const [currentRepair, setCurrentRepair] = useState<Repair | null>(null);
-  const [approveForm] = Form.useForm();
 
   const { data, isLoading } = useRepairs({
-    page: params.pageNum,
+    pageNum: params.pageNum,
     pageSize: params.pageSize,
     keyword: params.keyword || undefined,
-    status: (params.status as RepairStatus) || undefined,
+    status: params.status || undefined,
   });
 
   const deleteRepair = useDeleteRepair();
-  const approveRepair = useApproveRepair();
+  const startRepair = useStartRepair();
+  const completeRepair = useCompleteRepair();
 
   const repairs = data?.data.list || [];
   const total = data?.data.total || 0;
 
   const columns = [
     {
-      title: '维修标题',
-      dataIndex: 'title',
+      title: '维修描述',
+      dataIndex: 'maintenanceType',
       width: 180,
       ellipsis: true,
     },
@@ -89,16 +85,17 @@ export function RepairList() {
       width: 160,
       render: (name: string, record: Repair) => (
         <div>
-          <div>{name}</div>
-          <div style={{ fontSize: 12, color: '#86909c' }}>{record.deviceAssetNo}</div>
+          <div>{name || '-'}</div>
+          {record.deviceNo && <div style={{ fontSize: 12, color: '#86909c' }}>{record.deviceNo}</div>}
         </div>
       ),
     },
     {
       title: '关联故障',
-      dataIndex: 'faultTitle',
+      dataIndex: 'failureName',
       width: 140,
       ellipsis: true,
+      render: (name: string) => name || '-',
     },
     {
       title: '状态',
@@ -106,39 +103,15 @@ export function RepairList() {
       width: 100,
       render: (status: RepairStatus) => {
         const config = REPAIR_STATUS_MAP[status];
+        if (!config) return <Tag>{status}</Tag>;
         return <Tag color={config.color}>{config.text}</Tag>;
       },
     },
     {
-      title: '优先级',
-      dataIndex: 'priority',
-      width: 80,
-      render: (priority: RepairPriority) => {
-        const config = REPAIR_PRIORITY_MAP[priority];
-        return <Tag color={config.color}>{config.text}</Tag>;
-      },
-    },
-    {
-      title: '申请人',
-      dataIndex: 'applicant',
+      title: '维修人员',
+      dataIndex: 'assigneeName',
       width: 100,
-    },
-    {
-      title: '审批人',
-      dataIndex: 'approver',
-      width: 100,
-      render: (approver: string) => approver || '-',
-    },
-    {
-      title: '预计费用',
-      dataIndex: 'expectedCost',
-      width: 100,
-      render: (cost: number) => `¥${cost.toFixed(2)}`,
-    },
-    {
-      title: '期望完成',
-      dataIndex: 'expectedCompleteDate',
-      width: 120,
+      render: (name: string) => name || '-',
     },
     {
       title: '操作',
@@ -147,24 +120,28 @@ export function RepairList() {
       render: (_: unknown, record: Repair) => (
         <Space>
           {record.status === 'pending' && (
-            <>
-              <Button
-                type="text"
-                status="success"
-                icon={<IconCheck />}
-                onClick={() => openApproveModal(record, 'approved')}
-              >
-                批准
-              </Button>
-              <Button
-                type="text"
-                status="danger"
-                icon={<IconClose />}
-                onClick={() => openApproveModal(record, 'rejected')}
-              >
-                拒绝
-              </Button>
-            </>
+            <Button
+              type="text"
+              status="success"
+              icon={<IconCheck />}
+              onClick={() => {
+                startRepair.mutate(record.id);
+              }}
+            >
+              开始维修
+            </Button>
+          )}
+          {record.status === 'in_progress' && (
+            <Button
+              type="text"
+              status="success"
+              icon={<IconCheck />}
+              onClick={() => {
+                completeRepair.mutate(record.id);
+              }}
+            >
+              完成维修
+            </Button>
           )}
           <Link to={`/repairs/edit/${record.id}`} style={{ textDecoration: 'none' }}>
             <Button type="text" icon={<IconEdit />}>
@@ -184,36 +161,6 @@ export function RepairList() {
       ),
     },
   ];
-
-  const openApproveModal = (repair: Repair, defaultStatus: 'approved' | 'rejected') => {
-    setCurrentRepair(repair);
-    approveForm.resetFields();
-    approveForm.setFieldsValue({
-      status: defaultStatus,
-      approvalComment: '',
-    });
-    setApproveModalVisible(true);
-  };
-
-  const handleApprove = async () => {
-    try {
-      const values = await approveForm.validate();
-      if (currentRepair) {
-        approveRepair.mutate({
-          id: currentRepair.id,
-          data: {
-            status: values.status,
-            approver: '当前用户',
-            approverId: 'current-user',
-            approvalComment: values.approvalComment,
-          },
-        });
-        setApproveModalVisible(false);
-      }
-    } catch (error) {
-      // validation failed
-    }
-  };
 
   const handlePageChange = (page: number, size?: number) => {
     setParams({
@@ -307,35 +254,6 @@ export function RepairList() {
           </div>
         </>
       )}
-
-      <Modal
-        title="审批维修申请"
-        visible={approveModalVisible}
-        onOk={handleApprove}
-        onCancel={() => setApproveModalVisible(false)}
-        okText="确认"
-        cancelText="取消"
-      >
-        <Form form={approveForm} layout="vertical">
-          <FormItem
-            label="审批结果"
-            field="status"
-            rules={[{ required: true, message: '请选择审批结果' }]}
-          >
-            <Select>
-              <Select.Option value="approved">批准</Select.Option>
-              <Select.Option value="rejected">拒绝</Select.Option>
-            </Select>
-          </FormItem>
-          <FormItem
-            label="审批意见"
-            field="approvalComment"
-            rules={[{ required: true, message: '请输入审批意见' }]}
-          >
-            <Input.TextArea rows={4} placeholder="请输入审批意见…" />
-          </FormItem>
-        </Form>
-      </Modal>
     </Card>
   );
 }

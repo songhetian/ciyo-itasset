@@ -10,7 +10,7 @@ export class StocktakeRepository extends BaseRepository<any> {
     prisma: PrismaClient,
     private deviceRepository?: IDeviceRepository
   ) {
-    super(prisma, 'stocktake', { field: 'deleted', activeValue: false, removedValue: true })
+    super(prisma, 'inventory', { field: 'deleted', activeValue: false, removedValue: true })
   }
 
   async findAll(params: StocktakeListQuery): Promise<PaginatedResult<any>> {
@@ -23,33 +23,21 @@ export class StocktakeRepository extends BaseRepository<any> {
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        dept: { select: { id: true, name: true } },
-        manager: { select: { id: true, nickName: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
   async findById(id: number): Promise<any | null> {
     return this.delegate.findUnique({
-      where: this.buildWhere({ id }),
-      include: {
-        dept: { select: { id: true, name: true } },
-        manager: { select: { id: true, nickName: true } },
-        items: {
-          include: {
-            device: { select: { id: true, deviceNo: true, name: true } }
-          }
-        }
-      }
+      where: this.buildWhere({ id })
     })
   }
 
-  async create(data: CreateStocktakeInput, devices: any[]): Promise<any> {
+  async create(data: any, ...extra: any[]): Promise<any> {
+    const devices = extra[0] as any[] || []
     const itemsData = devices.map((d: any) => ({
-      assetId: d.id,
-      status: 'pending'
+      deviceId: d.id,
+      result: 'pending'
     }))
     return this.delegate.create({
       data: {
@@ -58,34 +46,32 @@ export class StocktakeRepository extends BaseRepository<any> {
         startDate: new Date(data.startDate),
         endDate: data.endDate ? new Date(data.endDate) : null,
         items: { create: itemsData }
-      },
-      include: {
-        dept: { select: { id: true, name: true } },
-        manager: { select: { id: true, nickName: true } },
-        items: { include: { device: { select: { id: true, deviceNo: true, name: true } } } }
       }
     })
   }
 
-  async findItemByDevice(stocktakeId: number, assetId: number): Promise<any | null> {
-    return this.prisma.stocktakeItem.findFirst({
-      where: { stocktakeId, assetId },
-      include: { device: { select: { id: true, deviceNo: true, name: true } } }
+  async findItemByDevice(inventoryId: number, deviceId: number): Promise<any | null> {
+    return this.prisma.inventoryItem.findFirst({
+      where: { inventoryId, deviceId }
     })
   }
 
-  async findItemByDeviceNo(stocktakeId: number, deviceNo: string): Promise<any | null> {
-    return this.prisma.stocktakeItem.findFirst({
-      where: { stocktakeId, device: { deviceNo } },
-      include: { device: { select: { id: true, deviceNo: true, name: true } } }
+  async findItemByDeviceNo(inventoryId: number, deviceNo: string): Promise<any | null> {
+    const device = await this.deviceRepository?.findByDeviceNo(deviceNo)
+    if (!device) return null
+    return this.prisma.inventoryItem.findFirst({
+      where: { inventoryId, deviceId: device.id }
     })
   }
 
-  async scanItem(stocktakeId: number, assetId: number, scannedBy: number): Promise<any | null> {
-    return this.prisma.stocktakeItem.update({
-      where: { stocktakeId, assetId },
-      data: { status: InventoryResult.NORMAL, scannedBy, scannedAt: new Date() },
-      include: { device: { select: { id: true, deviceNo: true, name: true } } }
+  async scanItem(inventoryId: number, deviceId: number, checkerId: number): Promise<any | null> {
+    const item = await this.prisma.inventoryItem.findFirst({
+      where: { inventoryId, deviceId }
+    })
+    if (!item) return null
+    return this.prisma.inventoryItem.update({
+      where: { id: item.id },
+      data: { result: InventoryResult.NORMAL, checkerId, checkTime: new Date() }
     })
   }
 
@@ -94,11 +80,7 @@ export class StocktakeRepository extends BaseRepository<any> {
     if (!s) return null
     return this.delegate.update({
       where: { id },
-      data: { status },
-      include: {
-        dept: { select: { id: true, name: true } },
-        manager: { select: { id: true, nickName: true } }
-      }
+      data: { status }
     })
   }
 

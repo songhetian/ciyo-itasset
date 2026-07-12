@@ -18,7 +18,8 @@ vi.mock('../../api/repair', () => ({
     createRepair: vi.fn(),
     updateRepair: vi.fn(),
     deleteRepair: vi.fn(),
-    approveRepair: vi.fn(),
+    startRepair: vi.fn(),
+    completeRepair: vi.fn(),
   },
 }));
 
@@ -27,7 +28,7 @@ describe('useRepairs hook', () => {
     vi.clearAllMocks();
   });
 
-  it('should fetch repairs list', async () => {
+  it('should fetch repairs list with pagination', async () => {
     const { repairApi } = await import('../../api/repair');
     const mockData = {
       code: 200,
@@ -35,35 +36,24 @@ describe('useRepairs hook', () => {
       data: {
         list: [
           {
-            id: '1',
-            deviceId: 'd1',
-            deviceName: 'MacBook',
-            deviceAssetNo: 'IT-001',
-            faultId: 'f1',
-            faultTitle: '无法开机',
-            title: '更换主板',
+            id: 1,
+            deviceId: 1,
+            deviceNo: 'DEV-20260101-001-0001',
+            deviceName: 'MacBook Pro',
+            failureId: null,
+            failureName: null,
+            maintenanceType: 'HARDWARE',
             description: '需要更换主板',
             status: 'pending',
-            priority: 'high',
-            applicant: '张三',
-            applicantId: 'u1',
-            appliedAt: '2024-01-01T00:00:00Z',
-            approver: '',
-            approverId: '',
-            approvedAt: '',
-            approvalComment: '',
-            repairPerson: '',
-            expectedCost: 5000,
-            actualCost: 0,
-            expectedCompleteDate: '2024-01-20',
-            actualCompleteDate: '',
-            repairResult: '',
-            createdAt: '2024-01-01T00:00:00Z',
-            updatedAt: '2024-01-01T00:00:00Z',
+            assigneeId: null,
+            assigneeName: null,
+            completeTime: null,
+            createTime: '2024-01-01T00:00:00Z',
+            updateTime: '2024-01-01T00:00:00Z',
           },
         ],
         total: 1,
-        page: 1,
+        pageNum: 1,
         pageSize: 20,
       },
     };
@@ -71,50 +61,14 @@ describe('useRepairs hook', () => {
     vi.mocked(repairApi.getRepairs).mockResolvedValueOnce(mockData);
 
     const { useRepairs } = await import('../useRepairs');
-    const { result } = renderHook(() => useRepairs({ page: 1, pageSize: 20 }), {
+    const { result } = renderHook(() => useRepairs({ pageNum: 1, pageSize: 20 }), {
       wrapper: createWrapper(),
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data?.data.list).toHaveLength(1);
-    expect(repairApi.getRepairs).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
-  });
-});
-
-describe('useApproveRepair hook', () => {
-  it('should approve repair with approver info', async () => {
-    const { repairApi } = await import('../../api/repair');
-
-    vi.mocked(repairApi.approveRepair).mockResolvedValueOnce({
-      code: 200,
-      message: 'ok',
-      data: {} as any,
-    });
-
-    const { useApproveRepair } = await import('../useRepairs');
-    const { result } = renderHook(() => useApproveRepair(), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate({
-      id: '1',
-      data: {
-        status: 'approved',
-        approver: '王五',
-        approverId: 'u3',
-        approvalComment: '同意',
-      },
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(repairApi.approveRepair).toHaveBeenCalledWith('1', {
-      status: 'approved',
-      approver: '王五',
-      approverId: 'u3',
-      approvalComment: '同意',
-    });
+    expect(repairApi.getRepairs).toHaveBeenCalledWith({ pageNum: 1, pageSize: 20 });
   });
 });
 
@@ -125,7 +79,7 @@ describe('useCreateRepair hook', () => {
     vi.mocked(repairApi.createRepair).mockResolvedValueOnce({
       code: 200,
       message: 'ok',
-      data: { id: '2' } as any,
+      data: { id: 1 } as any,
     });
 
     const { useCreateRepair } = await import('../useRepairs');
@@ -134,17 +88,86 @@ describe('useCreateRepair hook', () => {
     });
 
     result.current.mutate({
-      deviceId: 'd1',
-      faultId: 'f1',
-      title: '维修申请',
+      deviceId: 1,
+      maintenanceType: 'HARDWARE',
       description: '需要维修',
-      priority: 'high',
-      expectedCost: 5000,
-      expectedCompleteDate: '2024-02-01',
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(repairApi.createRepair).toHaveBeenCalled();
+    expect(repairApi.createRepair).toHaveBeenCalledWith({
+      deviceId: 1,
+      maintenanceType: 'HARDWARE',
+      description: '需要维修',
+    });
+  });
+});
+
+describe('useStartRepair hook', () => {
+  it('should start repair and invalidate queries', async () => {
+    const { repairApi } = await import('../../api/repair');
+
+    vi.mocked(repairApi.startRepair).mockResolvedValueOnce({
+      code: 200,
+      message: 'ok',
+      data: { id: 1, status: 'in_progress' } as any,
+    });
+
+    const { useStartRepair } = await import('../useRepairs');
+    const { result } = renderHook(() => useStartRepair(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate(1);
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(repairApi.startRepair).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('useCompleteRepair hook', () => {
+  it('should complete repair and invalidate queries', async () => {
+    const { repairApi } = await import('../../api/repair');
+
+    vi.mocked(repairApi.completeRepair).mockResolvedValueOnce({
+      code: 200,
+      message: 'ok',
+      data: { id: 1, status: 'completed' } as any,
+    });
+
+    const { useCompleteRepair } = await import('../useRepairs');
+    const { result } = renderHook(() => useCompleteRepair(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate(1);
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(repairApi.completeRepair).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('useDeleteRepair hook', () => {
+  it('should delete repair and invalidate queries', async () => {
+    const { repairApi } = await import('../../api/repair');
+
+    vi.mocked(repairApi.deleteRepair).mockResolvedValueOnce({
+      code: 200,
+      message: 'ok',
+      data: null,
+    });
+
+    const { useDeleteRepair } = await import('../useRepairs');
+    const { result } = renderHook(() => useDeleteRepair(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.mutate(1);
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(repairApi.deleteRepair).toHaveBeenCalledWith(1);
   });
 });

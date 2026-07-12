@@ -46,6 +46,15 @@ export default async function maintenanceRoutes(app: FastifyInstance) {
     return reply.created(m, '创建成功')
   })
 
+  api.put('/:id/start', {
+    schema: { params: idParamSchema }
+  }, async (request, reply) => {
+    const { id } = request.params
+    const m = await maintenanceService.start(id)
+    if (!m) return reply.fail(404, '维修记录不存在')
+    return reply.ok(m)
+  })
+
   api.put('/:id/complete', {
     schema: { params: idParamSchema, body: completeMaintenanceSchema }
   }, async (request, reply) => {

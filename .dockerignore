@@ -1,0 +1,15 @@
+node_modules
+dist
+.git
+.gitignore
+*.md
+.env
+.env.*
+!.env.example
+docs/
+frontend-old/
+arco-pro-template/
+skills-lock.json
+AGENTS.md
+CONTEXT.md
+REFACTOR-PLAN.md

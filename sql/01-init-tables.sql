@@ -1034,3 +1034,31 @@ INSERT INTO `itam_inventory_items` (`id`, `inventory_id`, `device_id`, `result`,
 (4, 2, 3, 'normal', '2026-07-05 14:00:00', 1, '市场部笔记本盘点正常', 0, NOW(), 1);
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ================================================================
+-- ITAM 操作日志表
+-- ================================================================
+DROP TABLE IF EXISTS `itam_operation_logs`;
+CREATE TABLE `itam_operation_logs` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `operator_id` int DEFAULT NULL COMMENT '操作人ID',
+  `operator_name` varchar(100) NOT NULL DEFAULT '' COMMENT '操作人姓名',
+  `operation_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+  `operation_type` varchar(50) NOT NULL DEFAULT '' COMMENT '操作类型',
+  `entity_type` varchar(50) NOT NULL DEFAULT '' COMMENT '实体类型',
+  `entity_id` int DEFAULT NULL COMMENT '实体ID',
+  `before_data` text COMMENT '变更前数据',
+  `after_data` text COMMENT '变更后数据',
+  `ip_address` varchar(50) DEFAULT NULL COMMENT 'IP地址',
+  `deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '软删除',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `create_by` int DEFAULT NULL COMMENT '创建者ID',
+  `update_by` int DEFAULT NULL COMMENT '更新者ID',
+  PRIMARY KEY (`id`),
+  KEY `idx_operator` (`operator_id`),
+  KEY `idx_operation_type` (`operation_type`),
+  KEY `idx_entity` (`entity_type`, `entity_id`),
+  KEY `idx_operation_time` (`operation_time`),
+  KEY `idx_deleted` (`deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ITAM操作日志';

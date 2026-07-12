@@ -28,10 +28,7 @@ export class ModelRepository extends BaseRepository<any> implements IModelReposi
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        accessories: { where: { deleted: false }, include: { accessory: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
@@ -46,9 +43,7 @@ export class ModelRepository extends BaseRepository<any> implements IModelReposi
         }))
       }
     }
-    return super.create(createData, {
-      accessories: { where: { deleted: false }, include: { accessory: true } }
-    })
+    return super.create(createData)
   }
 
   async update(id: number, data: UpdateModelInput): Promise<any | null> {
@@ -63,9 +58,7 @@ export class ModelRepository extends BaseRepository<any> implements IModelReposi
         }))
       }
     }
-    return super.update(id, updateData, {
-      accessories: { where: { deleted: false }, include: { accessory: true } }
-    })
+    return super.update(id, updateData)
   }
 
   async findByModelNumber(modelNumber: string): Promise<any | null> {

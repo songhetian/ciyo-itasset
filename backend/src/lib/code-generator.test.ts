@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateCode, getNextSequence } from './code-generator';
-import prisma from './prisma';
+import { generateCode, getNextSequence } from './code-generator.js';
+import { prisma } from './prisma.js';
 
-vi.mock('./prisma', () => ({
-  default: {
+vi.mock('./prisma.js', () => ({
+  prisma: {
     $queryRaw: vi.fn(),
     device: { findFirst: vi.fn(), count: vi.fn() },
     apply: { findFirst: vi.fn(), count: vi.fn() },
     category: { findFirst: vi.fn(), count: vi.fn() },
+    model: { findFirst: vi.fn(), count: vi.fn() },
     post: { findFirst: vi.fn(), count: vi.fn() },
     customField: { findFirst: vi.fn(), count: vi.fn() },
     customForm: { findFirst: vi.fn(), count: vi.fn() },

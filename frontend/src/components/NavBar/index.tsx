@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   Tooltip,
   Input,
@@ -33,11 +33,10 @@ import Settings from '../Settings';
 import styles from './style/index.module.less';
 import defaultLocale from '@/locale';
 import useStorage from '@/utils/useStorage';
-import { generatePermission } from '@/routes';
 
 function Navbar({ show }: { show: boolean }) {
   const t = useLocale();
-  const { userInfo, userLoading, updateUserInfo, setLang, lang, theme, setTheme, logout } = useStore();
+  const { userInfo, userLoading, setLang, lang, theme, setTheme, logout } = useStore();
 
   const [_, setUserStatus] = useStorage('userStatus');
   const [role, setRole] = useStorage('userRole', 'admin');
@@ -55,13 +54,6 @@ function Navbar({ show }: { show: boolean }) {
       Message.info(`You clicked ${key}`);
     }
   }
-
-  useEffect(() => {
-    updateUserInfo({
-      ...userInfo,
-      permissions: generatePermission(role),
-    });
-  }, [role, userInfo, updateUserInfo]);
 
   if (!show) {
     return (

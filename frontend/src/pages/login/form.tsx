@@ -11,7 +11,7 @@ import { IconLock, IconUser } from '@arco-design/web-react/icon';
 import React, { useEffect, useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import { useStore } from '@/store';
-import { request } from '@/lib/request';
+import { useLogin } from '@/hooks/useAuth';
 import useStorage from '@/utils/useStorage';
 import useLocale from '@/utils/useLocale';
 import locale from './locale';
@@ -26,45 +26,34 @@ export default function LoginForm() {
 
   const t = useLocale(locale);
   const history = useHistory();
-  const { updateUserInfo, setUserLoading } = useStore();
+  const { setUserLoading } = useStore();
+
+  const loginMutation = useLogin();
 
   const [rememberPassword, setRememberPassword] = useState(!!loginParams);
 
-  function afterLoginSuccess(params) {
-    if (rememberPassword) {
-      setLoginParams(JSON.stringify(params));
-    } else {
-      removeLoginParams();
-    }
-    localStorage.setItem('userStatus', 'login');
-    updateUserInfo({
-      name: params.userName,
-      userName: params.userName,
-      avatar: '',
-      email: '',
-      phoneNumber: '',
-      permissions: {},
-    });
-    history.push('/');
-  }
-
-  async function login(params) {
+  async function login(values: { userName: string; password: string }) {
     setErrorMessage('');
     setLoading(true);
     setUserLoading(true);
     try {
-      const res = await request.post('/api/user/login', params);
-      const { status, msg } = res;
-      if (status === 'ok') {
-        afterLoginSuccess(params);
+      await loginMutation.mutateAsync({
+        username: values.userName,
+        password: values.password,
+      });
+      // 登录成功，保存状态后跳转首页，PrivateRoute 会自动拉取用户信息
+      if (rememberPassword) {
+        setLoginParams(JSON.stringify({ userName: values.userName }));
       } else {
-        setErrorMessage(msg || t['login.form.login.errMsg']);
+        removeLoginParams();
       }
-    } catch (error) {
-      setErrorMessage(t['login.form.login.errMsg']);
+      localStorage.setItem('userStatus', 'login');
+      history.push('/');
+    } catch (error: any) {
+      setErrorMessage(error?.message || t['login.form.login.errMsg']);
+      setUserLoading(false);
     } finally {
       setLoading(false);
-      setUserLoading(false);
     }
   }
 
@@ -94,7 +83,7 @@ export default function LoginForm() {
         className={styles['login-form']}
         layout="vertical"
         ref={formRef}
-        initialValues={{ userName: 'admin', password: 'admin' }}
+        initialValues={{ userName: 'admin', password: '123456' }}
       >
         <Form.Item
           field="userName"

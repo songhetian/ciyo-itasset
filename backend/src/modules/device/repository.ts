@@ -26,16 +26,13 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     }
     if (modelId !== undefined) where.modelId = modelId
     if (categoryId !== undefined) where.categoryId = categoryId
-    if (assetStatus) where.assetStatus = assetStatus
+    if (assetStatus) where.assetsStatus = assetStatus
     if (deptId !== undefined) where.deptId = deptId
     return this.findMany({
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        model: { select: { name: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
@@ -56,7 +53,8 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     })
   }
 
-  async create(data: CreateDeviceInput, modelAccessories: any[]): Promise<any> {
+  async create(data: any, ...extra: any[]): Promise<any> {
+    const modelAccessories = extra[0] as any[] || []
     const accessoriesData = modelAccessories.map((item: any) => ({
       accessoryId: item.accessoryId,
       quantity: item.quantity
@@ -64,25 +62,18 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     return this.delegate.create({
       data: {
         ...data,
-        assetStatus: DeviceStatus.IN_STOCK,
+        assetsStatus: DeviceStatus.IN_STOCK,
         accessories: { create: accessoriesData }
-      },
-      include: {
-        model: { select: { name: true } },
-        accessories: { include: { accessory: true } }
       }
     })
   }
 
-  async update(id: number, data: UpdateDeviceInput): Promise<any | null> {
+  async update(id: number, data: any, ...extra: any[]): Promise<any | null> {
     const device = await this.findById(id)
     if (!device) return null
     return this.delegate.update({
       where: { id },
-      data,
-      include: {
-        model: { select: { name: true } }
-      }
+      data
     })
   }
 
@@ -91,17 +82,13 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     if (!device) return null
     return this.delegate.update({
       where: { id },
-      data: { assetStatus: status, ...extra },
-      include: {
-        model: { select: { name: true } }
-      }
+      data: { assetsStatus: status, ...extra }
     })
   }
 
   async findAccessories(deviceId: number): Promise<any[]> {
     return this.prisma.deviceAccessory.findMany({
-      where: { deviceId },
-      include: { accessory: true }
+      where: { deviceId }
     })
   }
 
@@ -112,13 +99,11 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     if (existing) {
       return this.prisma.deviceAccessory.update({
         where: { id: existing.id },
-        data: { quantity: existing.quantity + quantity },
-        include: { accessory: true }
+        data: { quantity: existing.quantity + quantity }
       })
     }
     return this.prisma.deviceAccessory.create({
-      data: { deviceId, accessoryId, quantity },
-      include: { accessory: true }
+      data: { deviceId, accessoryId, quantity }
     })
   }
 
@@ -141,15 +126,12 @@ export class DeviceRepository extends BaseRepository<any> implements IDeviceRepo
     }
     return this.prisma.deviceAccessory.update({
       where: { id: existing.id },
-      data: { quantity },
-      include: { accessory: true }
+      data: { quantity }
     })
   }
 
   async findModelById(modelId: number): Promise<any | null> {
-    return this.modelRepository!.findById(modelId, {
-      accessories: { include: { accessory: true } }
-    })
+    return this.modelRepository!.findById(modelId)
   }
 
   async recordUpgrade(data: any): Promise<any> {

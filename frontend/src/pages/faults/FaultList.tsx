@@ -37,9 +37,8 @@ export const FAULT_SEVERITY_MAP: Record<FaultSeverity, { text: string; color: st
 export const FAULT_STATUS_MAP: Record<FaultStatus, { text: string; color: string }> = {
   reported: { text: '已上报', color: 'orange' },
   processing: { text: '处理中', color: 'arcoblue' },
-  resolved: { text: '已解决', color: 'gray' },
+  resolved: { text: '已解决', color: 'green' },
   closed: { text: '已关闭', color: 'gray' },
-  cancelled: { text: '已取消', color: 'gray' },
 };
 
 const FormItem = Form.Item;

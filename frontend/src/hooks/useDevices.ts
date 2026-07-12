@@ -11,7 +11,7 @@ export function useDevices(params?: DeviceQueryParams) {
   });
 }
 
-export function useDeviceById(id: string) {
+export function useDeviceById(id: number) {
   return useQuery({
     queryKey: [DEVICE_QUERY_KEY, id],
     queryFn: () => deviceApi.getDeviceById(id),
@@ -34,7 +34,7 @@ export function useUpdateDevice() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateDeviceRequest }) =>
+    mutationFn: ({ id, data }: { id: number; data: UpdateDeviceRequest }) =>
       deviceApi.updateDevice(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [DEVICE_QUERY_KEY] });
@@ -47,7 +47,7 @@ export function useDeleteDevice() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => deviceApi.deleteDevice(id),
+    mutationFn: (id: number) => deviceApi.deleteDevice(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DEVICE_QUERY_KEY] });
     },

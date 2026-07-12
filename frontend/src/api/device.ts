@@ -1,60 +1,60 @@
 import request from '../lib/request';
 import type { Result } from '../lib/request';
 
-export type DeviceStatus = 'in_use' | 'idle' | 'maintenance' | 'scrapped' | 'lent';
+export type DeviceStatus = 'in_stock' | 'using' | 'scrapped' | 'repairing';
 
 export interface Device {
-  id: string;
+  id: number;
   name: string;
-  assetNo: string;
-  category: string;
-  brand: string;
-  model: string;
+  deviceNo: string;
+  categoryId: number;
+  categoryName: string;
+  brandId: number;
+  brandName: string;
+  modelId: number;
+  modelName: string;
   serialNumber: string;
-  status: DeviceStatus;
-  department: string;
-  owner: string;
-  purchaseDate: string;
-  warrantyExpireDate: string;
-  price: number;
-  location: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
+  assetStatus: DeviceStatus;
+  deptId: number;
+  deptName: string;
+  assignedTo: number | null;
+  assignedToName: string | null;
+  purchaseDate: string | null;
+  price: number | null;
+  location: string | null;
+  description: string | null;
+  createTime: string;
+  updateTime: string;
 }
 
 export interface CreateDeviceRequest {
   name: string;
-  assetNo: string;
-  category: string;
-  brand: string;
-  model: string;
+  categoryId: number;
+  brandId: number;
+  modelId: number;
   serialNumber: string;
-  status: DeviceStatus;
-  department: string;
-  owner: string;
-  purchaseDate: string;
-  warrantyExpireDate: string;
-  price: number;
-  location: string;
-  description: string;
+  deptId: number;
+  purchaseDate?: string;
+  price?: number;
+  location?: string;
+  description?: string;
 }
 
 export type UpdateDeviceRequest = Partial<CreateDeviceRequest>;
 
 export interface DeviceQueryParams {
-  page?: number;
+  pageNum?: number;
   pageSize?: number;
   keyword?: string;
   status?: DeviceStatus;
-  department?: string;
-  category?: string;
+  deptId?: number;
+  categoryId?: number;
 }
 
-export interface DeviceListResult {
+export interface DeviceListResponse {
   list: Device[];
   total: number;
-  page: number;
+  pageNum: number;
   pageSize: number;
 }
 
@@ -67,11 +67,11 @@ export const DEVICE_API_ENDPOINTS = {
 } as const;
 
 export const deviceApi = {
-  getDevices(params?: DeviceQueryParams): Promise<Result<DeviceListResult>> {
-    return request.get<DeviceListResult>(DEVICE_API_ENDPOINTS.list, { params });
+  getDevices(params?: DeviceQueryParams): Promise<Result<DeviceListResponse>> {
+    return request.get<DeviceListResponse>(DEVICE_API_ENDPOINTS.list, { params });
   },
 
-  getDeviceById(id: string): Promise<Result<Device>> {
+  getDeviceById(id: number): Promise<Result<Device>> {
     return request.get<Device>(`${DEVICE_API_ENDPOINTS.detail}/${id}`);
   },
 
@@ -79,11 +79,11 @@ export const deviceApi = {
     return request.post<Device>(DEVICE_API_ENDPOINTS.create, data);
   },
 
-  updateDevice(id: string, data: UpdateDeviceRequest): Promise<Result<Device>> {
+  updateDevice(id: number, data: UpdateDeviceRequest): Promise<Result<Device>> {
     return request.put<Device>(`${DEVICE_API_ENDPOINTS.update}/${id}`, data);
   },
 
-  deleteDevice(id: string): Promise<Result<void>> {
+  deleteDevice(id: number): Promise<Result<void>> {
     return request.delete<void>(`${DEVICE_API_ENDPOINTS.delete}/${id}`);
   },
 

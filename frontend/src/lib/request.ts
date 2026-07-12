@@ -56,7 +56,6 @@ instance.interceptors.response.use(
       if (code === 401) {
         removeToken();
         useStore.getState().logout();
-        window.location.href = '/login';
       }
       Message.error(msg || '请求失败');
       return Promise.reject(new Error(msg));
@@ -67,7 +66,6 @@ instance.interceptors.response.use(
     if (error.response?.status === 401) {
       removeToken();
       useStore.getState().logout();
-      window.location.href = '/login';
     }
     Message.error(error.message || '网络错误');
     return Promise.reject(error);

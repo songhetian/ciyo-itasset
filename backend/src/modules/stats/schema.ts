@@ -4,8 +4,8 @@ export const statsResponseSchema = z.object({
   deviceTotal: z.number(),
   deviceByStatus: z.object({
     in_stock: z.number(),
-    in_use: z.number(),
-    maintenance: z.number(),
+    using: z.number(),
+    repairing: z.number(),
     scrapped: z.number()
   }),
   accessoryTotal: z.number(),

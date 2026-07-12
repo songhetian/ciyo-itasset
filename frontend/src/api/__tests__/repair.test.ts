@@ -1,99 +1,66 @@
 import { describe, it, expect } from 'vitest';
-import type { Repair, RepairStatus, RepairPriority, CreateRepairRequest, UpdateRepairRequest, RepairQueryParams, ApproveRepairRequest } from '../repair';
+import type { Repair, RepairStatus, CreateRepairRequest, UpdateRepairRequest, RepairQueryParams } from '../repair';
 
 describe('Repair API Types', () => {
   it('should define Repair interface with required fields', () => {
     const repair: Repair = {
-      id: '1',
-      deviceId: 'device-1',
+      id: 1,
+      deviceId: 1,
+      deviceNo: 'IT-001',
       deviceName: 'MacBook Pro 16',
-      deviceAssetNo: 'IT-001',
-      faultId: 'fault-1',
-      faultTitle: '无法开机',
-      title: '更换主板',
+      failureId: 1,
+      failureName: '无法开机',
+      maintenanceType: '更换主板',
       description: '需要更换主板',
       status: 'pending',
-      priority: 'high',
-      applicant: '张三',
-      applicantId: 'user-1',
-      appliedAt: '2024-01-15T08:00:00Z',
-      approver: '',
-      approverId: '',
-      approvedAt: '',
-      approvalComment: '',
-      repairPerson: '',
-      expectedCost: 5000,
-      actualCost: 0,
-      expectedCompleteDate: '2024-01-20',
-      actualCompleteDate: '',
-      repairResult: '',
-      createdAt: '2024-01-15T08:00:00Z',
-      updatedAt: '2024-01-15T08:00:00Z',
+      assigneeId: 1,
+      assigneeName: '张三',
+      completeTime: null,
+      createTime: '2024-01-15T08:00:00Z',
+      updateTime: '2024-01-15T08:00:00Z',
     };
 
-    expect(repair.id).toBe('1');
-    expect(repair.title).toBe('更换主板');
+    expect(repair.id).toBe(1);
+    expect(repair.maintenanceType).toBe('更换主板');
     expect(repair.status).toBe('pending');
-    expect(repair.priority).toBe('high');
   });
 
   it('should define valid repair statuses', () => {
     const statuses: RepairStatus[] = [
       'pending',
-      'approved',
-      'rejected',
-      'in_repair',
+      'in_progress',
       'completed',
       'cancelled',
     ];
-    expect(statuses).toHaveLength(6);
+    expect(statuses).toHaveLength(4);
     expect(statuses).toContain('pending');
-    expect(statuses).toContain('approved');
-    expect(statuses).toContain('in_repair');
-  });
-
-  it('should define valid repair priorities', () => {
-    const priorities: RepairPriority[] = ['low', 'medium', 'high', 'urgent'];
-    expect(priorities).toHaveLength(4);
-    expect(priorities).toContain('urgent');
+    expect(statuses).toContain('in_progress');
+    expect(statuses).toContain('completed');
+    expect(statuses).toContain('cancelled');
   });
 
   it('should define CreateRepairRequest with required fields only', () => {
     const request: CreateRepairRequest = {
-      deviceId: 'device-1',
-      faultId: 'fault-1',
-      title: '更换主板',
+      deviceId: 1,
+      failureId: 1,
+      maintenanceType: '更换主板',
       description: '需要更换主板',
-      priority: 'high',
-      expectedCost: 5000,
-      expectedCompleteDate: '2024-01-20',
+      assigneeId: 1,
     };
 
     expect(request).not.toHaveProperty('id');
-    expect(request).not.toHaveProperty('applicant');
-    expect(request).not.toHaveProperty('createdAt');
+    expect(request).not.toHaveProperty('assigneeName');
+    expect(request).not.toHaveProperty('createTime');
   });
 
   it('should define UpdateRepairRequest with partial fields', () => {
     const request: UpdateRepairRequest = {
-      status: 'in_repair',
-      repairPerson: '李四',
+      maintenanceType: '更换屏幕',
+      description: '更新描述',
     };
 
-    expect(request.status).toBe('in_repair');
-    expect(request.repairPerson).toBe('李四');
-  });
-
-  it('should define ApproveRepairRequest', () => {
-    const request: ApproveRepairRequest = {
-      status: 'approved',
-      approver: '王五',
-      approverId: 'user-3',
-      approvalComment: '同意维修',
-    };
-
-    expect(request.status).toBe('approved');
-    expect(request.approver).toBe('王五');
+    expect(request.maintenanceType).toBe('更换屏幕');
+    expect(request.description).toBe('更新描述');
   });
 
   it('should define RepairQueryParams with pagination and filters', () => {
@@ -102,7 +69,6 @@ describe('Repair API Types', () => {
       pageSize: 20,
       keyword: '主板',
       status: 'pending',
-      priority: 'high',
     };
 
     expect(params.page).toBe(1);
@@ -121,7 +87,8 @@ describe('Repair API Service', () => {
     expect(typeof repairApi.createRepair).toBe('function');
     expect(typeof repairApi.updateRepair).toBe('function');
     expect(typeof repairApi.deleteRepair).toBe('function');
-    expect(typeof repairApi.approveRepair).toBe('function');
+    expect(typeof repairApi.startRepair).toBe('function');
+    expect(typeof repairApi.completeRepair).toBe('function');
   });
 
   it('should have correct API endpoints', async () => {
@@ -132,6 +99,5 @@ describe('Repair API Service', () => {
     expect(REPAIR_API_ENDPOINTS.create).toBe('/repairs');
     expect(REPAIR_API_ENDPOINTS.update).toBe('/repairs');
     expect(REPAIR_API_ENDPOINTS.delete).toBe('/repairs');
-    expect(REPAIR_API_ENDPOINTS.approve).toBe('/repairs');
   });
 });

@@ -11,7 +11,7 @@ export class MaintenanceRepository extends BaseRepository<any> {
     prisma: PrismaClient,
     private deviceRepository?: IDeviceRepository
   ) {
-    super(prisma, 'maintenance', { field: 'deleted', activeValue: false, removedValue: true })
+    super(prisma, 'repair', { field: 'deleted', activeValue: false, removedValue: true })
   }
 
   async findAll(params: MaintenanceListQuery): Promise<PaginatedResult<any>> {
@@ -20,23 +20,16 @@ export class MaintenanceRepository extends BaseRepository<any> {
     if (keyword) {
       where.OR = [
         { description: { contains: keyword } },
-        { device: { deviceNo: { contains: keyword } } },
-        { device: { name: { contains: keyword } } }
+        { repairNo: { contains: keyword } }
       ]
     }
     if (deviceId !== undefined) where.deviceId = deviceId
-    if (deptId !== undefined) where.device = { ...(where.device || {}), deptId }
     if (status) where.status = status
     return this.findMany({
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        device: { select: { id: true, deviceNo: true, name: true } },
-        failure: { select: { id: true, failureName: true } },
-        assignee: { select: { id: true, nickName: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
@@ -45,10 +38,6 @@ export class MaintenanceRepository extends BaseRepository<any> {
       ...data,
       status: RepairStatus.PENDING,
       createTime: new Date()
-    }, {
-      device: { select: { id: true, deviceNo: true, name: true } },
-      failure: { select: { id: true, failureName: true } },
-      assignee: { select: { id: true, nickName: true } }
     })
   }
 
@@ -57,12 +46,7 @@ export class MaintenanceRepository extends BaseRepository<any> {
     if (!m) return null
     return this.delegate.update({
       where: { id },
-      data: { status, ...extra },
-      include: {
-        device: { select: { id: true, deviceNo: true, name: true } },
-        failure: { select: { id: true, failureName: true } },
-        assignee: { select: { id: true, nickName: true } }
-      }
+      data: { status, ...extra }
     })
   }
 
@@ -72,7 +56,7 @@ export class MaintenanceRepository extends BaseRepository<any> {
 
   async completeMaintenance(id: number, deviceId: number | null): Promise<void> {
     await withTransaction(async (tx) => {
-      await tx.maintenance.update({
+      await tx.repair.update({
         where: { id },
         data: {
           status: RepairStatus.COMPLETED,
@@ -83,7 +67,7 @@ export class MaintenanceRepository extends BaseRepository<any> {
       if (deviceId) {
         await tx.device.update({
           where: { id: deviceId },
-          data: { assetStatus: DeviceStatus.USING }
+          data: { assetsStatus: DeviceStatus.USING }
         })
       }
     })

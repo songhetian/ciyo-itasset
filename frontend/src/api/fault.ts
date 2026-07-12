@@ -2,41 +2,36 @@ import request from '../lib/request';
 import type { Result } from '../lib/request';
 
 export type FaultSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type FaultStatus = 'reported' | 'processing' | 'resolved' | 'closed' | 'cancelled';
+export type FaultStatus = 'reported' | 'processing' | 'resolved' | 'closed';
 
 export interface Fault {
-  id: string;
-  deviceId: string;
-  deviceName: string;
-  deviceAssetNo: string;
-  title: string;
-  description: string;
-  severity: FaultSeverity;
+  id: number;
+  deviceId: number;
+  deviceNo: string | null;
+  deviceName: string | null;
+  failureName: string;
+  failureDescription: string | null;
+  failureDate: string;
   status: FaultStatus;
-  reporter: string;
-  reporterId: string;
-  reportedAt: string;
-  handler: string;
-  handlerId: string;
-  handledAt: string;
-  resolution: string;
-  createdAt: string;
-  updatedAt: string;
+  reportedBy: number | null;
+  reportedName: string | null;
+  resolvedBy: number | null;
+  resolvedName: string | null;
+  resolvedDate: string | null;
+  createTime: string;
+  updateTime: string;
 }
 
 export interface CreateFaultRequest {
-  deviceId: string;
-  title: string;
-  description: string;
-  severity: FaultSeverity;
+  deviceId: number;
+  failureName: string;
+  failureDescription?: string;
+  failureDate: string;
 }
 
 export type UpdateFaultRequest = Partial<{
-  status: FaultStatus;
-  handler: string;
-  handlerId: string;
-  resolution: string;
-  severity: FaultSeverity;
+  failureName: string;
+  failureDescription: string;
 }>;
 
 export interface HandleFaultRequest {
@@ -47,18 +42,18 @@ export interface HandleFaultRequest {
 }
 
 export interface FaultQueryParams {
-  page?: number;
+  pageNum?: number;
   pageSize?: number;
   keyword?: string;
-  status?: FaultStatus;
-  severity?: FaultSeverity;
-  deviceId?: string;
+  status?: string;
+  severity?: string;
+  deviceId?: number;
 }
 
-export interface FaultListResult {
+export interface FaultListResponse {
   list: Fault[];
   total: number;
-  page: number;
+  pageNum: number;
   pageSize: number;
 }
 
@@ -72,11 +67,11 @@ export const FAULT_API_ENDPOINTS = {
 } as const;
 
 export const faultApi = {
-  getFaults(params?: FaultQueryParams): Promise<Result<FaultListResult>> {
-    return request.get<FaultListResult>(FAULT_API_ENDPOINTS.list, { params });
+  getFaults(params?: FaultQueryParams): Promise<Result<FaultListResponse>> {
+    return request.get<FaultListResponse>(FAULT_API_ENDPOINTS.list, { params });
   },
 
-  getFaultById(id: string): Promise<Result<Fault>> {
+  getFaultById(id: number): Promise<Result<Fault>> {
     return request.get<Fault>(`${FAULT_API_ENDPOINTS.detail}/${id}`);
   },
 
@@ -84,15 +79,15 @@ export const faultApi = {
     return request.post<Fault>(FAULT_API_ENDPOINTS.create, data);
   },
 
-  updateFault(id: string, data: UpdateFaultRequest): Promise<Result<Fault>> {
+  updateFault(id: number, data: UpdateFaultRequest): Promise<Result<Fault>> {
     return request.put<Fault>(`${FAULT_API_ENDPOINTS.update}/${id}`, data);
   },
 
-  deleteFault(id: string): Promise<Result<void>> {
+  deleteFault(id: number): Promise<Result<void>> {
     return request.delete<void>(`${FAULT_API_ENDPOINTS.delete}/${id}`);
   },
 
-  handleFault(id: string, data: HandleFaultRequest): Promise<Result<Fault>> {
+  handleFault(id: number, data: HandleFaultRequest): Promise<Result<Fault>> {
     return request.post<Fault>(`${FAULT_API_ENDPOINTS.handle}/${id}/handle`, data);
   },
 };

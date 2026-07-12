@@ -3,7 +3,7 @@ import { BaseRepository } from '../../lib/base-repository.js'
 import type { AllocationListQuery, CreateAllocationInput } from './schema.js'
 import type { PaginatedResult } from '../../lib/base-repository.js'
 import { withTransaction } from '../../lib/transaction.js'
-import { AllocationStatus } from '@ciyo/shared'
+import { AllocationStatus, DeviceStatus } from '@ciyo/shared'
 
 export class AllocationRepository extends BaseRepository<any> {
   constructor(prisma: PrismaClient) {
@@ -48,7 +48,7 @@ export class AllocationRepository extends BaseRepository<any> {
 
   /**
    * 创建分配记录（事务包裹）
-   * - 设备：仅创建分配记录
+   * - 设备：创建分配记录 + 变更设备状态 in_stock → using
    * - 配件：创建分配记录 + 扣减库存
    */
   async allocateAsset(
@@ -70,6 +70,13 @@ export class AllocationRepository extends BaseRepository<any> {
         }
       })
 
+      if (data.assetType === 'device' && data.status === AllocationStatus.ACTIVE) {
+        await tx.device.update({
+          where: { id: data.assetId },
+          data: { assetsStatus: DeviceStatus.USING }
+        })
+      }
+
       if (reduceStock && data.status === AllocationStatus.ACTIVE) {
         await tx.accessory.update({
           where: { id: data.assetId },
@@ -83,7 +90,7 @@ export class AllocationRepository extends BaseRepository<any> {
 
   /**
    * 归还分配记录（事务包裹）
-   * - 设备：仅更新分配状态
+   * - 设备：更新分配状态 + 变更设备状态 using → in_stock
    * - 配件：更新分配状态 + 恢复库存
    */
   async returnAllocation(id: number, restoreStock: boolean): Promise<any | null> {
@@ -98,6 +105,13 @@ export class AllocationRepository extends BaseRepository<any> {
           returnDate: new Date()
         }
       })
+
+      if (existing.assetType === 'device') {
+        await tx.device.update({
+          where: { id: existing.assetId },
+          data: { assetsStatus: DeviceStatus.IN_STOCK }
+        })
+      }
 
       if (restoreStock) {
         await tx.accessory.update({

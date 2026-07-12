@@ -47,7 +47,7 @@ export default async function operationLogRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const data = await service.getById(Number(id))
     if (!data) {
-      return reply.notFound('日志不存在')
+      return reply.fail(404, '日志不存在')
     }
     return reply.ok(data)
   })

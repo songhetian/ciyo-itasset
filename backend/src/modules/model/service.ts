@@ -1,6 +1,7 @@
 import type { ModelListQuery, ModelListResponse, ModelResponse, CreateModelInput, UpdateModelInput } from './schema.js'
 import { BaseService } from '../../lib/base-service.js'
 import type { ModelRepository } from './repository.js'
+import { generateCode } from '../../lib/code-generator.js'
 
 export class ModelService extends BaseService<any, ModelResponse> {
   constructor(repository: ModelRepository) {
@@ -38,6 +39,9 @@ export class ModelService extends BaseService<any, ModelResponse> {
 
   async create(data: CreateModelInput): Promise<ModelResponse> {
     const createData = { ...data }
+    if (!createData.modelNumber) {
+      createData.modelNumber = await generateCode('model', 'MDL')
+    }
     if (!createData.name && createData.accessories) {
       createData.name = await this.generateModelName(createData.accessories)
     }

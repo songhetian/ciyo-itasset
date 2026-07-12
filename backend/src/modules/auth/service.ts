@@ -27,7 +27,7 @@ export class AuthService {
       userId: user.id,
       username: user.userName,
       deptId: user.deptId,
-      dataScope: user.dataScope
+      dataScope: (user as any).dataScope ?? undefined
     })
 
     return { token }

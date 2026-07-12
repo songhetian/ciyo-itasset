@@ -3,80 +3,55 @@ import type { Result } from '../lib/request';
 
 export type RepairStatus =
   | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'in_repair'
+  | 'in_progress'
   | 'completed'
   | 'cancelled';
 
 export type RepairPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export interface Repair {
-  id: string;
-  deviceId: string;
-  deviceName: string;
-  deviceAssetNo: string;
-  faultId: string;
-  faultTitle: string;
-  title: string;
-  description: string;
+  id: number;
+  deviceId: number;
+  deviceNo: string | null;
+  deviceName: string | null;
+  failureId: number | null;
+  failureName: string | null;
+  maintenanceType: string;
+  description: string | null;
   status: RepairStatus;
-  priority: RepairPriority;
-  applicant: string;
-  applicantId: string;
-  appliedAt: string;
-  approver: string;
-  approverId: string;
-  approvedAt: string;
-  approvalComment: string;
-  repairPerson: string;
-  expectedCost: number;
-  actualCost: number;
-  expectedCompleteDate: string;
-  actualCompleteDate: string;
-  repairResult: string;
-  createdAt: string;
-  updatedAt: string;
+  assigneeId: number | null;
+  assigneeName: string | null;
+  completeTime: string | null;
+  createTime: string;
+  updateTime: string;
 }
 
 export interface CreateRepairRequest {
-  deviceId: string;
-  faultId: string;
-  title: string;
-  description: string;
-  priority: RepairPriority;
-  expectedCost: number;
-  expectedCompleteDate: string;
+  deviceId: number;
+  failureId?: number | null;
+  maintenanceType: string;
+  description?: string;
+  assigneeId?: number;
 }
 
 export type UpdateRepairRequest = Partial<{
-  status: RepairStatus;
-  repairPerson: string;
-  actualCost: number;
-  actualCompleteDate: string;
-  repairResult: string;
-  priority: RepairPriority;
+  maintenanceType: string;
+  description: string;
+  assigneeId: number;
 }>;
 
-export interface ApproveRepairRequest {
-  status: 'approved' | 'rejected';
-  approver: string;
-  approverId: string;
-  approvalComment: string;
-}
-
 export interface RepairQueryParams {
-  page?: number;
+  pageNum?: number;
   pageSize?: number;
   keyword?: string;
-  status?: RepairStatus;
-  priority?: RepairPriority;
+  status?: string;
+  deviceId?: number;
 }
 
-export interface RepairListResult {
+export interface RepairListResponse {
   list: Repair[];
   total: number;
-  page: number;
+  pageNum: number;
   pageSize: number;
 }
 
@@ -90,11 +65,11 @@ export const REPAIR_API_ENDPOINTS = {
 } as const;
 
 export const repairApi = {
-  getRepairs(params?: RepairQueryParams): Promise<Result<RepairListResult>> {
-    return request.get<RepairListResult>(REPAIR_API_ENDPOINTS.list, { params });
+  getRepairs(params?: RepairQueryParams): Promise<Result<RepairListResponse>> {
+    return request.get<RepairListResponse>(REPAIR_API_ENDPOINTS.list, { params });
   },
 
-  getRepairById(id: string): Promise<Result<Repair>> {
+  getRepairById(id: number): Promise<Result<Repair>> {
     return request.get<Repair>(`${REPAIR_API_ENDPOINTS.detail}/${id}`);
   },
 
@@ -102,15 +77,19 @@ export const repairApi = {
     return request.post<Repair>(REPAIR_API_ENDPOINTS.create, data);
   },
 
-  updateRepair(id: string, data: UpdateRepairRequest): Promise<Result<Repair>> {
+  updateRepair(id: number, data: UpdateRepairRequest): Promise<Result<Repair>> {
     return request.put<Repair>(`${REPAIR_API_ENDPOINTS.update}/${id}`, data);
   },
 
-  deleteRepair(id: string): Promise<Result<void>> {
+  deleteRepair(id: number): Promise<Result<void>> {
     return request.delete<void>(`${REPAIR_API_ENDPOINTS.delete}/${id}`);
   },
 
-  approveRepair(id: string, data: ApproveRepairRequest): Promise<Result<Repair>> {
-    return request.post<Repair>(`${REPAIR_API_ENDPOINTS.approve}/${id}/approve`, data);
+  startRepair(id: number): Promise<Result<Repair>> {
+    return request.put<Repair>(`${REPAIR_API_ENDPOINTS.update}/${id}/start`);
+  },
+
+  completeRepair(id: number): Promise<Result<Repair>> {
+    return request.put<Repair>(`${REPAIR_API_ENDPOINTS.update}/${id}/complete`);
   },
 };

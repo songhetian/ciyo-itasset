@@ -24,11 +24,10 @@ interface DeviceListParams {
 }
 
 export const statusMap: Record<DeviceStatus, { text: string; color: string }> = {
-  in_use: { text: '使用中', color: 'green' },
-  idle: { text: '闲置', color: 'arcoblue' },
-  maintenance: { text: '维修中', color: 'orange' },
+  in_stock: { text: '在库', color: 'arcoblue' },
+  using: { text: '使用中', color: 'green' },
   scrapped: { text: '已报废', color: 'gray' },
-  lent: { text: '已借出', color: 'purple' },
+  repairing: { text: '维修中', color: 'orange' },
 };
 
 export function DeviceList() {
@@ -39,7 +38,7 @@ export function DeviceList() {
   });
 
   const { data, isLoading } = useDevices({
-    page: params.pageNum,
+    pageNum: params.pageNum,
     pageSize: params.pageSize,
     keyword: params.keyword || undefined,
   });
@@ -58,37 +57,39 @@ export function DeviceList() {
     },
     {
       title: '资产编号',
-      dataIndex: 'assetNo',
+      dataIndex: 'deviceNo',
       width: 140,
     },
     {
       title: '分类',
-      dataIndex: 'category',
+      dataIndex: 'categoryName',
       width: 120,
     },
     {
       title: '品牌',
-      dataIndex: 'brand',
+      dataIndex: 'brandName',
       width: 100,
     },
     {
       title: '状态',
-      dataIndex: 'status',
+      dataIndex: 'assetStatus',
       width: 100,
       render: (status: DeviceStatus) => {
         const config = statusMap[status];
+        if (!config) return <Tag>{status}</Tag>;
         return <Tag color={config.color}>{config.text}</Tag>;
       },
     },
     {
       title: '部门',
-      dataIndex: 'department',
+      dataIndex: 'deptName',
       width: 120,
     },
     {
       title: '负责人',
-      dataIndex: 'owner',
+      dataIndex: 'assignedToName',
       width: 100,
+      render: (name: string) => name || '-',
     },
     {
       title: '位置',
@@ -105,7 +106,7 @@ export function DeviceList() {
               编辑
             </Button>
           </Link>
-          {record.status !== 'scrapped' && (
+          {record.assetStatus !== 'scrapped' && (
             <Popconfirm
               title="确认报废"
               content={`确定要报废设备 "${record.name}" 吗？报废后设备将不可恢复。`}

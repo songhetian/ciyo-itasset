@@ -7,31 +7,20 @@ vi.mock('../../../hooks/useRepairs', () => ({
   useRepairById: vi.fn(() => ({
     data: {
       data: {
-        id: '1',
-        deviceId: '1',
+        id: 1,
+        deviceId: 1,
         deviceName: 'ThinkPad X1',
-        deviceAssetNo: 'DEV-001',
-        faultId: '1',
-        faultTitle: '屏幕闪烁',
-        title: '屏幕维修申请',
+        deviceNo: 'DEV-001',
+        failureId: 1,
+        failureName: '屏幕闪烁',
+        maintenanceType: '屏幕维修申请',
         description: '屏幕闪烁严重，需要维修',
         status: 'pending',
-        priority: 'medium',
-        applicant: '张三',
-        applicantId: '1',
-        appliedAt: '2026-04-10 09:30:00',
-        approver: '',
-        approverId: '',
-        approvedAt: '',
-        approvalComment: '',
-        repairPerson: '',
-        expectedCost: 500,
-        actualCost: 0,
-        expectedCompleteDate: '2026-04-20',
-        actualCompleteDate: '',
-        repairResult: '',
-        createdAt: '2026-04-10 09:30:00',
-        updatedAt: '2026-04-10 09:30:00',
+        assigneeId: 1,
+        assigneeName: '张三',
+        completeTime: null,
+        createTime: '2026-04-10 09:30:00',
+        updateTime: '2026-04-10 09:30:00',
       },
     },
     isLoading: false,
@@ -65,6 +54,6 @@ describe('RepairDetail Page', () => {
 
   it('should render status tag', () => {
     render(<BrowserRouter><RepairDetail id="1" /></BrowserRouter>);
-    expect(screen.getAllByText('待审批').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('待处理').length).toBeGreaterThan(0);
   });
 });

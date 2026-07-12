@@ -1,9 +1,10 @@
-import prisma from './prisma';
+import { prisma } from './prisma.js';
 
 export type EntityType =
   | 'device'
   | 'apply'
   | 'category'
+  | 'model'
   | 'post'
   | 'customField'
   | 'customForm'
@@ -26,6 +27,10 @@ const entityConfigs: Record<EntityType, EntityConfig> = {
   category: {
     codeField: 'code',
     orderField: 'code',
+  },
+  model: {
+    codeField: 'modelNumber',
+    orderField: 'modelNumber',
   },
   post: {
     codeField: 'postCode',

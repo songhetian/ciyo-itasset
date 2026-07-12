@@ -17,7 +17,7 @@ export default async function operLogRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const data = await service.getById(Number(id))
     if (!data) {
-      return reply.notFound('日志不存在')
+      return reply.fail(404, '日志不存在')
     }
     return reply.ok(data)
   })
@@ -26,7 +26,7 @@ export default async function operLogRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const success = await service.remove(Number(id))
     if (!success) {
-      return reply.notFound('日志不存在')
+      return reply.fail(404, '日志不存在')
     }
     return reply.ok(null)
   })

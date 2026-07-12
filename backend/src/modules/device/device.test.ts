@@ -29,7 +29,7 @@ const mockDevices = [
     modelId: 1,
     modelName: '办公电脑标准版',
     categoryId: 10,
-    assetStatus: 'in_stock',
+    assetsStatus: 'in_stock',
     purchaseDate: '2024-01-01T00:00:00.000Z',
     warrantyDate: '2027-01-01T00:00:00.000Z',
     assignedTo: null,
@@ -47,7 +47,7 @@ const mockDevices = [
     modelId: 1,
     modelName: '办公电脑标准版',
     categoryId: 10,
-    assetStatus: 'using',
+    assetsStatus: 'using',
     purchaseDate: '2024-01-02T00:00:00.000Z',
     warrantyDate: '2027-01-02T00:00:00.000Z',
     assignedTo: 2,
@@ -65,7 +65,7 @@ const mockDevices = [
     modelId: 2,
     modelName: 'HP打印机M403d',
     categoryId: 20,
-    assetsStatus: 'maintenance',
+    assetsStatus: 'repairing',
     purchaseDate: '2024-01-03T00:00:00.000Z',
     warrantyDate: '2026-01-03T00:00:00.000Z',
     assignedTo: null,
@@ -83,7 +83,7 @@ const mockDevices = [
     modelId: 1,
     modelName: '办公电脑标准版',
     categoryId: 10,
-    assetStatus: 'scrapped',
+    assetsStatus: 'scrapped',
     purchaseDate: '2020-01-04T00:00:00.000Z',
     warrantyDate: '2023-01-04T00:00:00.000Z',
     assignedTo: null,
@@ -113,7 +113,7 @@ vi.mock('./repository.js', () => ({
         filtered = filtered.filter(d => d.categoryId === params.categoryId)
       }
       if (params.assetStatus) {
-        filtered = filtered.filter(d => d.assetStatus === params.assetStatus)
+        filtered = filtered.filter(d => d.assetsStatus === params.assetStatus)
       }
       if (params.deptId !== undefined) {
         filtered = filtered.filter(d => d.deptId === params.deptId)
@@ -159,7 +159,7 @@ vi.mock('./repository.js', () => ({
     updateStatus: vi.fn(async (id: number, status: string, extra: any = {}) => {
       const d = mockDevices.find(d => d.id === id)
       if (!d) return null
-      return { ...d, assetStatus: status, ...extra }
+      return { ...d, assetsStatus: status, ...extra }
     }),
     findAccessories: vi.fn(async (deviceId: number) => {
       return mockDeviceAccessories.filter(a => a.deviceId === deviceId)

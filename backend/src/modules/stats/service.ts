@@ -1,5 +1,6 @@
 import type { StatsRepository } from './repository.js'
 import type { StatsResponse } from './schema.js'
+import { DeviceStatus } from '@ciyo/shared'
 
 export class StatsService {
   constructor(private repository: StatsRepository) {}
@@ -9,7 +10,7 @@ export class StatsService {
       deviceTotal,
       inStock,
       inUse,
-      maintenance,
+      repairing,
       scrapped,
       accessoryTotal,
       accessoryLowStock,
@@ -19,10 +20,10 @@ export class StatsService {
       recentUpgrades30Days
     ] = await Promise.all([
       this.repository.getDeviceTotal(),
-      this.repository.getDeviceCountByStatus('in_stock'),
-      this.repository.getDeviceCountByStatus('in_use'),
-      this.repository.getDeviceCountByStatus('maintenance'),
-      this.repository.getDeviceCountByStatus('scrapped'),
+      this.repository.getDeviceCountByStatus(DeviceStatus.IN_STOCK),
+      this.repository.getDeviceCountByStatus(DeviceStatus.USING),
+      this.repository.getDeviceCountByStatus(DeviceStatus.REPAIRING),
+      this.repository.getDeviceCountByStatus(DeviceStatus.SCRAPPED),
       this.repository.getAccessoryTotal(),
       this.repository.getAccessoryLowStockCount(),
       this.repository.getPendingFailuresCount(),
@@ -34,10 +35,10 @@ export class StatsService {
     return {
       deviceTotal,
       deviceByStatus: {
-        in_stock: inStock,
-        in_use: inUse,
-        maintenance,
-        scrapped
+        [DeviceStatus.IN_STOCK]: inStock,
+        [DeviceStatus.USING]: inUse,
+        [DeviceStatus.REPAIRING]: repairing,
+        [DeviceStatus.SCRAPPED]: scrapped
       },
       accessoryTotal,
       accessoryLowStock,

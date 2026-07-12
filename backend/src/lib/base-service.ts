@@ -7,30 +7,43 @@ export interface PaginatedListResponse<TDTO> {
   pageSize: number
 }
 
-export abstract class BaseService<TEntity extends { id: number }, TDTO> {
-  constructor(protected repository: BaseRepository<TEntity>) {}
+export abstract class BaseService<
+  TEntity extends { id: number },
+  TDTO,
+  TRepo extends BaseRepository<TEntity> = BaseRepository<TEntity>
+> {
+  protected repo: TRepo
+  constructor(repository: TRepo) {
+    this.repo = repository
+  }
+
+  /** @deprecated 使用 this.repo 代替 */
+  protected get repository(): TRepo {
+    return this.repo
+  }
 
   abstract mapToDTO(entity: TEntity): TDTO
 
-  getList?(query: Record<string, unknown>): Promise<PaginatedListResponse<TDTO>>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  getList?(query: any): Promise<any>
 
   async getById(id: number, include?: Record<string, unknown>): Promise<TDTO | null> {
-    const entity = await this.repository.findById(id, include)
+    const entity = await this.repo.findById(id, include)
     return entity ? this.mapToDTO(entity) : null
   }
 
   async create(...args: any[]): Promise<TDTO> {
-    const entity = await (this.repository.create as any)(...args)
+    const entity = await (this.repo.create as any)(...args)
     return this.mapToDTO(entity)
   }
 
   async update(id: number, ...args: any[]): Promise<TDTO | null> {
-    const entity = await (this.repository.update as any)(id, ...args)
+    const entity = await (this.repo.update as any)(id, ...args)
     return entity ? this.mapToDTO(entity) : null
   }
 
   async remove(id: number): Promise<boolean> {
-    return this.repository.remove(id)
+    return this.repo.remove(id)
   }
 
   /**

@@ -6,7 +6,8 @@ import { BrowserRouter } from 'react-router-dom';
 vi.mock('../../../hooks/useRepairs', () => ({
   useRepairs: vi.fn(),
   useDeleteRepair: vi.fn(),
-  useApproveRepair: vi.fn(),
+  useStartRepair: vi.fn(),
+  useCompleteRepair: vi.fn(),
 }));
 
 describe('RepairList Page', () => {
@@ -51,42 +52,31 @@ describe('RepairList Page', () => {
   });
 
   it('should render repair table with data', async () => {
-    const { useRepairs, useDeleteRepair, useApproveRepair } = await import('../../../hooks/useRepairs');
+    const { useRepairs, useDeleteRepair, useStartRepair, useCompleteRepair } = await import('../../../hooks/useRepairs');
 
     vi.mocked(useRepairs).mockReturnValue({
       data: {
         data: {
           list: [
             {
-              id: '1',
-              deviceId: 'd1',
+              id: 1,
+              deviceId: 1,
               deviceName: 'MacBook Pro',
-              deviceAssetNo: 'IT-001',
-              faultId: 'f1',
-              faultTitle: '无法开机',
-              title: '更换主板',
+              deviceNo: 'IT-001',
+              failureId: 1,
+              failureName: '无法开机',
+              maintenanceType: '更换主板',
               description: '需要更换主板',
               status: 'pending',
-              priority: 'high',
-              applicant: '张三',
-              applicantId: 'u1',
-              appliedAt: '2024-01-15T08:00:00Z',
-              approver: '',
-              approverId: '',
-              approvedAt: '',
-              approvalComment: '',
-              repairPerson: '',
-              expectedCost: 5000,
-              actualCost: 0,
-              expectedCompleteDate: '2024-01-20',
-              actualCompleteDate: '',
-              repairResult: '',
-              createdAt: '2024-01-15T08:00:00Z',
-              updatedAt: '2024-01-15T08:00:00Z',
+              assigneeId: 1,
+              assigneeName: '张三',
+              completeTime: null,
+              createTime: '2024-01-15T08:00:00Z',
+              updateTime: '2024-01-15T08:00:00Z',
             },
           ],
           total: 1,
-          page: 1,
+          pageNum: 1,
           pageSize: 20,
         },
       },
@@ -95,7 +85,8 @@ describe('RepairList Page', () => {
     } as any);
 
     vi.mocked(useDeleteRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
-    vi.mocked(useApproveRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    vi.mocked(useStartRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    vi.mocked(useCompleteRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
 
     const { RepairList } = await import('../RepairList');
     render(
@@ -112,43 +103,32 @@ describe('RepairList Page', () => {
     });
   });
 
-  it('should show status and priority tags', async () => {
-    const { useRepairs, useDeleteRepair, useApproveRepair } = await import('../../../hooks/useRepairs');
+  it('should show status tags', async () => {
+    const { useRepairs, useDeleteRepair, useStartRepair, useCompleteRepair } = await import('../../../hooks/useRepairs');
 
     vi.mocked(useRepairs).mockReturnValue({
       data: {
         data: {
           list: [
             {
-              id: '1',
-              deviceId: 'd1',
+              id: 1,
+              deviceId: 1,
               deviceName: 'Test',
-              deviceAssetNo: 'IT-001',
-              faultId: 'f1',
-              faultTitle: 'Test',
-              title: 'Test Repair',
+              deviceNo: 'IT-001',
+              failureId: 1,
+              failureName: 'Test',
+              maintenanceType: 'Test Repair',
               description: 'desc',
-              status: 'in_repair',
-              priority: 'urgent',
-              applicant: '张三',
-              applicantId: 'u1',
-              appliedAt: '2024-01-15T08:00:00Z',
-              approver: '王五',
-              approverId: 'u3',
-              approvedAt: '2024-01-16T08:00:00Z',
-              approvalComment: '同意',
-              repairPerson: '李四',
-              expectedCost: 5000,
-              actualCost: 0,
-              expectedCompleteDate: '2024-01-20',
-              actualCompleteDate: '',
-              repairResult: '',
-              createdAt: '2024-01-15T08:00:00Z',
-              updatedAt: '2024-01-16T08:00:00Z',
+              status: 'in_progress',
+              assigneeId: 1,
+              assigneeName: '张三',
+              completeTime: null,
+              createTime: '2024-01-15T08:00:00Z',
+              updateTime: '2024-01-16T08:00:00Z',
             },
           ],
           total: 1,
-          page: 1,
+          pageNum: 1,
           pageSize: 20,
         },
       },
@@ -157,7 +137,8 @@ describe('RepairList Page', () => {
     } as any);
 
     vi.mocked(useDeleteRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
-    vi.mocked(useApproveRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    vi.mocked(useStartRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    vi.mocked(useCompleteRepair).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
 
     const { RepairList } = await import('../RepairList');
     render(
@@ -168,7 +149,6 @@ describe('RepairList Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText('维修中')).toBeInTheDocument();
-      expect(screen.getByText('紧急')).toBeInTheDocument();
     });
   });
 });

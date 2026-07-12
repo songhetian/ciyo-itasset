@@ -11,7 +11,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import { DeviceStatus } from '@ciyo/shared'
 import { generateCode } from '../../lib/code-generator.js'
 
-export class DeviceService extends BaseService<any, DeviceResponse> {
+export class DeviceService extends BaseService<any, DeviceResponse, DeviceRepository> {
   constructor(
     repository: DeviceRepository,
     private logger?: FastifyBaseLogger
@@ -20,7 +20,7 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
   }
 
   async getList(params: DeviceListQuery): Promise<DeviceListResponse> {
-    return this.paginate(params, p => (this.repository as DeviceRepository).findAll(p))
+    return this.paginate(params, p => this.repo.findAll(p))
   }
 
   mapToDTO(device: any): DeviceResponse {
@@ -57,7 +57,7 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
   }
 
   async create(input: CreateDeviceInput): Promise<DeviceResponse> {
-    const model = await (this.repository as DeviceRepository).findModelById(input.modelId)
+    const model = await this.repo.findModelById(input.modelId)
     if (!model) {
       throw new BusinessError(400, `型号不存在: ${input.modelId}`)
     }
@@ -67,13 +67,13 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
       deviceNo = await generateCode('device', 'DEV')
     }
 
-    const existingDevice = await (this.repository as DeviceRepository).findByDeviceNo(deviceNo)
+    const existingDevice = await this.repo.findByDeviceNo(deviceNo)
     if (existingDevice) {
       throw new BusinessError(409, `设备编号已存在: ${deviceNo}`)
     }
 
     const modelAccessories = model.accessories || []
-    const device = await (this.repository as DeviceRepository).create({ ...input, deviceNo }, modelAccessories)
+    const device = await this.repo.create({ ...input, deviceNo }, modelAccessories)
 
     structuredLog(this.logger!, 'info', 'DeviceService', 'create', '设备创建成功', {
       deviceId: device.id,
@@ -89,11 +89,11 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
     const existing = await this.repository.findById(id)
     if (!existing) return null
 
-    if (existing.assetStatus !== DeviceStatus.IN_STOCK) {
-      throw new BusinessError(400, `设备当前状态不允许分配，当前状态: ${existing.assetStatus}`)
+    if (existing.assetsStatus !== DeviceStatus.IN_STOCK) {
+      throw new BusinessError(400, `设备当前状态不允许分配，当前状态: ${existing.assetsStatus}`)
     }
 
-    const device = await (this.repository as DeviceRepository).updateStatus(id, DeviceStatus.USING, {
+    const device = await this.repo.updateStatus(id, DeviceStatus.USING, {
       assignedTo: input.userId,
       deptId: input.deptId ?? undefined
     })
@@ -101,7 +101,7 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
   }
 
   async scrap(id: number, _reason?: string | null): Promise<DeviceResponse | null> {
-    const device = await (this.repository as DeviceRepository).updateStatus(id, DeviceStatus.SCRAPPED)
+    const device = await this.repo.updateStatus(id, DeviceStatus.SCRAPPED)
     return device ? this.mapToDTO(device) : null
   }
 
@@ -111,7 +111,7 @@ export class DeviceService extends BaseService<any, DeviceResponse> {
 
     const { operationType, accessoryId, quantity, originalAccessoryId, note } = input
 
-    await (this.repository as DeviceRepository).performUpgrade(id, {
+    await this.repo.performUpgrade(id, {
       operationType,
       accessoryId,
       quantity,

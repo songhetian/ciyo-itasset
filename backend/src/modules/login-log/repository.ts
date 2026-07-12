@@ -8,7 +8,7 @@ export class LoginLogRepository {
     const { pageNum = 1, pageSize = 10, userName, status } = params
     const where: any = {}
     if (userName !== undefined && userName !== '') where.userName = { contains: userName }
-    if (status !== undefined && status !== '') where.status = status
+    if (status !== undefined) where.status = status
 
     const [list, total] = await Promise.all([
       this.prisma.logininfor.findMany({

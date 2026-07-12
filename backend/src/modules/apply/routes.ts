@@ -30,7 +30,7 @@ export default async function applyRoutes(app: FastifyInstance) {
     schema: { body: createApplySchema }
   }, async (request, reply) => {
     const user = request.user
-    const apply = await applyService.createApplication(request.body, user.userId, user.deptId)
+    const apply = await applyService.createApplication(request.body, user.userId, user.deptId ?? undefined)
     return reply.created(apply, '申请成功')
   })
 

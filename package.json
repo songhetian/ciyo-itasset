@@ -3,15 +3,24 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "dev": "pnpm run --parallel dev:server dev:web",
     "dev:server": "pnpm --filter @ciyo/server dev",
     "dev:web": "pnpm --filter @ciyo/web dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "test:server": "pnpm --filter @ciyo/server test",
     "lint": "pnpm -r lint",
-    "db:migrate": "pnpm --filter @ciyo/server db:migrate",
     "db:generate": "pnpm --filter @ciyo/server db:generate",
-    "db:studio": "pnpm --filter @ciyo/server db:studio"
+    "db:migrate": "pnpm --filter @ciyo/server db:migrate",
+    "db:seed": "pnpm --filter @ciyo/server db:seed",
+
+    "docker:env": "cp .env.example .env",
+    "docker:dev": "docker compose -f docker-compose.dev.yml up -d",
+    "docker:dev:build": "docker compose -f docker-compose.dev.yml up -d --build",
+    "docker:dev:down": "docker compose -f docker-compose.dev.yml down",
+    "docker:prod": "docker compose up -d",
+    "docker:prod:build": "docker compose up -d --build",
+    "docker:prod:down": "docker compose down"
   },
   "devDependencies": {
     "typescript": "^5.7.0"

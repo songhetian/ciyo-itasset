@@ -11,7 +11,14 @@ export class FailureRepository extends BaseRepository<any> {
     prisma: PrismaClient,
     private deviceRepository?: IDeviceRepository
   ) {
-    super(prisma, 'failure', { field: 'deleted', activeValue: false, removedValue: true })
+    super(prisma, 'fault', { field: 'deleted', activeValue: false, removedValue: true })
+  }
+
+  async generateFaultNo(): Promise<string> {
+    const date = new Date()
+    const dateStr = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
+    const random = String(Math.floor(Math.random() * 10000)).padStart(4, '0')
+    return `FLT-${dateStr}-${random}`
   }
 
   async findAll(params: FailureListQuery): Promise<PaginatedResult<any>> {
@@ -19,37 +26,24 @@ export class FailureRepository extends BaseRepository<any> {
     const where: any = {}
     if (keyword) {
       where.OR = [
-        { failureName: { contains: keyword } },
-        { device: { deviceNo: { contains: keyword } } },
-        { device: { name: { contains: keyword } } }
+        { failureName: { contains: keyword } }
       ]
     }
     if (deviceId !== undefined) where.deviceId = deviceId
-    if (deptId !== undefined) where.device = { ...(where.device || {}), deptId }
     if (status) where.status = status
     return this.findMany({
       pageNum,
       pageSize,
       where,
-      orderBy: { createTime: 'desc' },
-      include: {
-        device: { select: { id: true, deviceNo: true, name: true } },
-        reporter: { select: { id: true, nickName: true } },
-        resolver: { select: { id: true, nickName: true } }
-      }
+      orderBy: { createTime: 'desc' }
     })
   }
 
-  async create(data: CreateFailureInput, reportedBy: number): Promise<any> {
+  async create(data: any, ...extra: any[]): Promise<any> {
     return super.create({
       ...data,
       status: FaultStatus.REPORTED,
-      reportedBy,
-      failureDate: new Date(data.failureDate)
-    }, {
-      device: { select: { id: true, deviceNo: true, name: true } },
-      reporter: { select: { id: true, nickName: true } },
-      resolver: { select: { id: true, nickName: true } }
+      reporterId: data.reportedBy
     })
   }
 
@@ -58,12 +52,7 @@ export class FailureRepository extends BaseRepository<any> {
     if (!failure) return null
     return this.delegate.update({
       where: { id },
-      data: { status, ...extra },
-      include: {
-        device: { select: { id: true, deviceNo: true, name: true } },
-        reporter: { select: { id: true, nickName: true } },
-        resolver: { select: { id: true, nickName: true } }
-      }
+      data: { status, ...extra }
     })
   }
 
@@ -77,19 +66,19 @@ export class FailureRepository extends BaseRepository<any> {
 
   async resolveFailure(id: number, resolvedBy: number, deviceId: number | null): Promise<void> {
     await withTransaction(async (tx) => {
-      await tx.failure.update({
+      await tx.fault.update({
         where: { id },
         data: {
           status: FaultStatus.RESOLVED,
           resolvedBy,
-          resolvedDate: new Date()
+          resolveTime: new Date()
         }
       })
 
       if (deviceId) {
         await tx.device.update({
           where: { id: deviceId },
-          data: { assetStatus: DeviceStatus.USING }
+          data: { assetsStatus: DeviceStatus.USING }
         })
       }
     })
@@ -100,23 +89,23 @@ export class FailureRepository extends BaseRepository<any> {
    */
   async createFailure(data: CreateFailureInput, reportedBy: number, deviceStatus: string): Promise<any> {
     return withTransaction(async (tx) => {
-      const failure = await tx.failure.create({
+      const faultNo = await this.generateFaultNo()
+      const failure = await tx.fault.create({
         data: {
-          ...data,
+          faultNo,
+          deviceId: data.deviceId,
+          faultType: 'OTHER',
+          failureName: data.failureName,
+          failureDate: data.failureDate,
+          faultDescription: data.failureDescription ?? null,
           status: FaultStatus.REPORTED,
-          reportedBy,
-          failureDate: new Date(data.failureDate)
-        },
-        include: {
-          device: { select: { id: true, deviceNo: true, name: true } },
-          reporter: { select: { id: true, nickName: true } },
-          resolver: { select: { id: true, nickName: true } }
+          reporterId: reportedBy
         }
       })
 
       await tx.device.update({
         where: { id: data.deviceId },
-        data: { assetStatus: deviceStatus }
+        data: { assetsStatus: deviceStatus }
       })
 
       return failure

@@ -26,7 +26,7 @@ export async function registerCrudRoutes<TService extends BaseService<any, any>>
     async (request, reply) => {
       const query = request.query as Record<string, unknown>
       const processed = preprocessQuery ? preprocessQuery(query, request.user) : query
-      return reply.ok(await service.getList(processed))
+      return reply.ok(await service.getList!(processed))
     })
 
   app.get('/:id', { schema: { params: idParamSchema } },

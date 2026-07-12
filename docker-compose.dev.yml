@@ -1,0 +1,141 @@
+# ==============================================================
+# CIYO IT资产管理系统 - 开发环境 Docker 配置
+# ==============================================================
+# 开发环境特点：
+#   - 源码挂载到容器内，支持热重载
+#   - 后端使用 tsx watch 实时编译
+#   - 前端使用 vite dev server 实时热更新
+#   - 数据库持久化，重启不丢失
+#
+# 使用方式：
+#   cp .env.example .env         # 首次：复制环境变量配置
+#   pnpm docker:dev             # 启动开发环境
+#   pnpm docker:dev:build       # 重新构建并启动
+#   pnpm docker:dev:down         # 停止并移除容器
+# ==============================================================
+
+services:
+  # ---- MySQL 数据库 ----
+  mysql:
+    image: mysql:8.0
+    container_name: ciyo-dev-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-ciyo_dev_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ciyo_v2}
+    ports:
+      - "${DOCKER_MYSQL_PORT:-3306}:3306"
+    volumes:
+      - dev_mysql_data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+
+  # ---- Redis 缓存 ----
+  redis:
+    image: redis:7-alpine
+    container_name: ciyo-dev-redis
+    restart: unless-stopped
+    ports:
+      - "${DOCKER_REDIS_PORT:-6379}:6379"
+    volumes:
+      - dev_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: >
+      sh -c "if [ -n \"$REDIS_PASSWORD\" ]; then redis-server --appendonly yes --requirepass $REDIS_PASSWORD; else redis-server --appendonly yes; fi"
+
+  # ---- 后端服务（热重载） ----
+  backend:
+    image: node:22-alpine
+    container_name: ciyo-dev-backend
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: ${BACKEND_PORT:-3000}
+      DATABASE_URL: mysql://root:${MYSQL_PASSWORD:-ciyo_dev_password}@mysql:3306/${MYSQL_DATABASE:-ciyo_v2}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-not-for-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      UPLOAD_PATH: /data/upload
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./backend:/app/backend
+      - ./shared:/app/shared
+      - ./package.json:/app/package.json
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - dev_node_modules:/app/node_modules
+      - dev_backend_node_modules:/app/backend/node_modules
+      - dev_shared_node_modules:/app/shared/node_modules
+      - dev_upload:/data/upload
+    command: >
+      sh -c "
+        apk add --no-cache openssl &&
+        corepack enable &&
+        corepack prepare pnpm@9.0.0 --activate &&
+        pnpm install --frozen-lockfile 2>/dev/null || pnpm install &&
+        cd backend &&
+        npx prisma generate &&
+        npx tsx watch src/index.ts
+      "
+
+  # ---- 前端服务（Vite 热更新） ----
+  frontend:
+    image: node:22-alpine
+    container_name: ciyo-dev-frontend
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: development
+      VITE_API_TARGET: http://backend:3000
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app/frontend
+      - ./shared:/app/shared
+      - ./package.json:/app/package.json
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - dev_node_modules:/app/node_modules
+      - dev_frontend_node_modules:/app/frontend/node_modules
+      - dev_shared_node_modules:/app/shared/node_modules
+    command: >
+      sh -c "
+        corepack enable &&
+        corepack prepare pnpm@9.0.0 --activate &&
+        pnpm install --frozen-lockfile 2>/dev/null || pnpm install &&
+        cd frontend &&
+        npx vite --host 0.0.0.0 --port 5173
+      "
+
+volumes:
+  dev_mysql_data:
+  dev_redis_data:
+  dev_node_modules:
+  dev_backend_node_modules:
+  dev_frontend_node_modules:
+  dev_shared_node_modules:
+  dev_upload:

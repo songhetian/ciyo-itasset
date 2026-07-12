@@ -36,10 +36,13 @@ export class RoleRepository extends BaseRepository<any> {
 
   async findByUserId(userId: number): Promise<any[]> {
     const userRoles = await this.prisma.userRole.findMany({
-      where: { userId },
-      include: { role: true }
+      where: { userId }
     })
-    return userRoles.map((ur: any) => ur.role)
+    const roleIds = userRoles.map(ur => ur.roleId)
+    if (roleIds.length === 0) return []
+    return this.prisma.role.findMany({
+      where: { id: { in: roleIds }, delFlag: '0' }
+    })
   }
 
   async getMenuIdsByRoleId(roleId: number): Promise<number[]> {

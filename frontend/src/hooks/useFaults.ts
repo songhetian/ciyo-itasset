@@ -11,7 +11,7 @@ export function useFaults(params?: FaultQueryParams) {
   });
 }
 
-export function useFaultById(id: string) {
+export function useFaultById(id: number) {
   return useQuery({
     queryKey: [FAULT_QUERY_KEY, id],
     queryFn: () => faultApi.getFaultById(id),
@@ -34,7 +34,7 @@ export function useUpdateFault() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateFaultRequest }) =>
+    mutationFn: ({ id, data }: { id: number; data: UpdateFaultRequest }) =>
       faultApi.updateFault(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [FAULT_QUERY_KEY] });
@@ -47,7 +47,7 @@ export function useDeleteFault() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => faultApi.deleteFault(id),
+    mutationFn: (id: number) => faultApi.deleteFault(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [FAULT_QUERY_KEY] });
     },
@@ -58,7 +58,7 @@ export function useHandleFault() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: HandleFaultRequest }) =>
+    mutationFn: ({ id, data }: { id: number; data: HandleFaultRequest }) =>
       faultApi.handleFault(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [FAULT_QUERY_KEY] });

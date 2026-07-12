@@ -45,6 +45,11 @@ const mockModels = [
   }
 ]
 
+vi.mock('../../lib/code-generator.js', () => ({
+  generateCode: vi.fn().mockResolvedValue('MDL-20260101-0001'),
+  getNextSequence: vi.fn(),
+}))
+
 vi.mock('./repository.js', () => ({
   ModelRepository: vi.fn().mockImplementation(() => ({
     findAll: vi.fn(async (params: any) => {
@@ -86,6 +91,7 @@ vi.mock('./repository.js', () => ({
       return {
         id,
         ...data,
+        modelNumber: data.modelNumber || 'MDL-20260101-0001',
         accessories,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -261,6 +267,25 @@ describe('Model Module', () => {
       const body = JSON.parse(response.body)
       expect(body.data.name).toBe('设计师专用配置')
       expect(body.data.accessories.length).toBe(2)
+    })
+
+    it('should auto-generate modelNumber when not provided', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/models',
+        headers: { Authorization: `Bearer ${token}` },
+        payload: {
+          name: '自动编号型号',
+          categoryId: 10,
+          accessories: [
+            { accessoryId: 1, quantity: 1 },
+          ]
+        }
+      })
+
+      expect(response.statusCode).toBe(201)
+      const body = JSON.parse(response.body)
+      expect(body.data.modelNumber).toMatch(/^MDL-\d{8}-\d{4}$/)
     })
 
     it('should auto-generate name when not provided', async () => {

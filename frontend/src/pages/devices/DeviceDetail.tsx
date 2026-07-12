@@ -4,6 +4,7 @@ import { IconEdit, IconLeft } from '@arco-design/web-react/icon';
 import { useParams, Link } from 'react-router-dom';
 import { useDeviceById } from '../../hooks/useDevices';
 import { statusMap } from './DeviceList';
+import type { DeviceStatus } from '../../api/device';
 
 interface DeviceDetailProps {
   id?: string;
@@ -12,7 +13,7 @@ interface DeviceDetailProps {
 export function DeviceDetail({ id }: DeviceDetailProps) {
   const params = useParams<{ id?: string }>();
   const deviceId = id || params.id;
-  const { data, isLoading } = useDeviceById(deviceId);
+  const { data, isLoading } = useDeviceById(Number(deviceId));
 
   const device = data?.data;
 
@@ -36,7 +37,7 @@ export function DeviceDetail({ id }: DeviceDetailProps) {
     );
   }
 
-  const statusConfig = statusMap[device.status];
+  const statusConfig = statusMap[device.assetStatus as DeviceStatus];
 
   return (
     <Card>
@@ -48,7 +49,11 @@ export function DeviceDetail({ id }: DeviceDetailProps) {
             </Button>
           </Link>
           <h2 style={{ margin: 0 }}>{device.name}</h2>
-          <Tag color={statusConfig.color}>{statusConfig.text}</Tag>
+          {statusConfig ? (
+            <Tag color={statusConfig.color}>{statusConfig.text}</Tag>
+          ) : (
+            <Tag>{device.assetStatus}</Tag>
+          )}
         </Space>
       </div>
 
@@ -61,18 +66,18 @@ export function DeviceDetail({ id }: DeviceDetailProps) {
       </div>
 
       <Descriptions column={2} bordered>
-        <Descriptions.Item label="资产编号">{device.assetNo}</Descriptions.Item>
-        <Descriptions.Item label="分类">{device.category}</Descriptions.Item>
-        <Descriptions.Item label="品牌">{device.brand}</Descriptions.Item>
-        <Descriptions.Item label="型号">{device.model}</Descriptions.Item>
+        <Descriptions.Item label="资产编号">{device.deviceNo}</Descriptions.Item>
+        <Descriptions.Item label="分类">{device.categoryName}</Descriptions.Item>
+        <Descriptions.Item label="品牌">{device.brandName}</Descriptions.Item>
+        <Descriptions.Item label="型号">{device.modelName}</Descriptions.Item>
         <Descriptions.Item label="序列号">{device.serialNumber}</Descriptions.Item>
-        <Descriptions.Item label="部门">{device.department}</Descriptions.Item>
-        <Descriptions.Item label="负责人">{device.owner}</Descriptions.Item>
-        <Descriptions.Item label="位置">{device.location}</Descriptions.Item>
-        <Descriptions.Item label="购买日期">{device.purchaseDate}</Descriptions.Item>
-        <Descriptions.Item label="保修到期">{device.warrantyExpireDate}</Descriptions.Item>
-        <Descriptions.Item label="价格">{device.price} 元</Descriptions.Item>
-        <Descriptions.Item label="创建时间">{device.createdAt}</Descriptions.Item>
+        <Descriptions.Item label="部门">{device.deptName}</Descriptions.Item>
+        <Descriptions.Item label="负责人">{device.assignedToName || '-'}</Descriptions.Item>
+        <Descriptions.Item label="位置">{device.location || '-'}</Descriptions.Item>
+        <Descriptions.Item label="购买日期">{device.purchaseDate || '-'}</Descriptions.Item>
+        <Descriptions.Item label="价格">{device.price ? `${device.price} 元` : '-'}</Descriptions.Item>
+        <Descriptions.Item label="创建时间">{device.createTime}</Descriptions.Item>
+        <Descriptions.Item label="更新时间">{device.updateTime}</Descriptions.Item>
         <Descriptions.Item label="描述" span={2}>
           {device.description || '-'}
         </Descriptions.Item>

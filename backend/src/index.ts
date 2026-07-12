@@ -1,4 +1,9 @@
+import dotenv from 'dotenv'
+import { resolve } from 'node:path'
 import { buildApp } from './app.js'
+
+// 从项目根目录加载 .env（兼容本地开发和 Docker 环境）
+dotenv.config({ path: resolve(import.meta.dirname, '../../.env') })
 
 async function start() {
   const app = await buildApp()

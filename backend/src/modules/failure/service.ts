@@ -10,7 +10,7 @@ import { structuredLog } from '../../lib/logger.js'
 import type { FastifyBaseLogger } from 'fastify'
 import { DeviceStatus, FaultStatus } from '@ciyo/shared'
 
-export class FailureService extends BaseService<any, FailureResponse> {
+export class FailureService extends BaseService<any, FailureResponse, FailureRepository> {
   constructor(
     repository: FailureRepository,
     private logger?: FastifyBaseLogger
@@ -19,7 +19,7 @@ export class FailureService extends BaseService<any, FailureResponse> {
   }
 
   async getList(params: FailureListQuery): Promise<FailureListResponse> {
-    return this.paginate(params, p => (this.repository as FailureRepository).findAll(p))
+    return this.paginate(params, p => this.repo.findAll(p))
   }
 
   mapToDTO(f: any): FailureResponse {
@@ -43,17 +43,17 @@ export class FailureService extends BaseService<any, FailureResponse> {
   }
 
   async create(input: CreateFailureInput, reportedBy: number): Promise<FailureResponse> {
-    const device = await (this.repository as FailureRepository).findDeviceById(input.deviceId)
+    const device = await this.repo.findDeviceById(input.deviceId)
     if (!device) {
       throw new BusinessError(400, `设备不存在: ${input.deviceId}`)
     }
 
-    if (device.assetStatus === DeviceStatus.SCRAPPED) {
+    if (device.assetsStatus === DeviceStatus.SCRAPPED) {
       throw new BusinessError(400, '已报废设备不能上报故障')
     }
 
     // 事务包裹：故障记录创建 + 设备状态变更
-    const failure = await (this.repository as FailureRepository).createFailure(
+    const failure = await this.repo.createFailure(
       input,
       reportedBy,
       DeviceStatus.REPAIRING
@@ -70,12 +70,12 @@ export class FailureService extends BaseService<any, FailureResponse> {
   }
 
   async process(id: number): Promise<FailureResponse | null> {
-    const failure = await (this.repository as FailureRepository).updateStatus(id, FaultStatus.PROCESSING)
+    const failure = await this.repo.updateStatus(id, FaultStatus.PROCESSING)
     return failure ? this.mapToDTO(failure) : null
   }
 
   async resolve(id: number, resolvedBy: number): Promise<FailureResponse | null> {
-    const existing = await this.repository.findById(id)
+    const existing = await this.repo.findById(id)
     if (!existing) return null
 
     if (existing.status !== FaultStatus.PROCESSING) {
@@ -83,7 +83,7 @@ export class FailureService extends BaseService<any, FailureResponse> {
     }
 
     const { deviceId } = existing
-    await (this.repository as FailureRepository).resolveFailure(id, resolvedBy, deviceId)
+    await this.repo.resolveFailure(id, resolvedBy, deviceId)
 
     structuredLog(this.logger!, 'info', 'FailureService', 'resolve', '故障处理完成', {
       failureId: id,
@@ -91,7 +91,7 @@ export class FailureService extends BaseService<any, FailureResponse> {
       resolvedBy
     })
 
-    const failure = await this.repository.findById(id)
+    const failure = await this.repo.findById(id)
     return failure ? this.mapToDTO(failure) : null
   }
 }

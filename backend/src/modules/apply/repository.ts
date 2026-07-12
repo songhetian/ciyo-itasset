@@ -3,7 +3,7 @@ import { BaseRepository } from '../../lib/base-repository.js'
 import type { ApplyListQuery, CreateApplyInput } from './schema.js'
 import type { PaginatedResult } from '../../lib/base-repository.js'
 import { withTransaction } from '../../lib/transaction.js'
-import { ApplyStatus, AllocationStatus } from '@ciyo/shared'
+import { ApplyStatus, AllocationStatus, DeviceStatus } from '@ciyo/shared'
 
 export class ApplyRepository extends BaseRepository<any> {
   constructor(prisma: PrismaClient) {
@@ -30,6 +30,13 @@ export class ApplyRepository extends BaseRepository<any> {
 
   async findAccessoryById(id: number): Promise<any | null> {
     return this.prisma.accessory.findUnique({ where: { id } })
+  }
+
+  async generateRepairNo(): Promise<string> {
+    const date = new Date()
+    const dateStr = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
+    const random = String(Math.floor(Math.random() * 10000)).padStart(4, '0')
+    return `REP-${dateStr}-${random}`
   }
 
   async generateApplyNo(): Promise<string> {
@@ -93,18 +100,27 @@ export class ApplyRepository extends BaseRepository<any> {
       let relatedRecord: any = null
 
       if (apply.applyType === 'repair') {
-        // 维修申请 → 创建维修工单
+        // 维修申请 → 创建维修工单 + 变更设备状态为维修中
         relatedRecord = await tx.repair.create({
           data: {
+            repairNo: await this.generateRepairNo(),
             deviceId: apply.assetId,
-            failureId: null,
+            faultId: null,
             repairType: 'OTHER',
             applicantId: apply.applicantId,
+            repairDate: new Date(),
             status: 'pending',
-            resultDesc: apply.description ?? null,
+            repairDescription: apply.description ?? null,
             createBy: approverId
           }
         })
+
+        if (apply.assetId) {
+          await tx.device.update({
+            where: { id: apply.assetId },
+            data: { assetsStatus: DeviceStatus.REPAIRING }
+          })
+        }
       } else {
         // 设备领用/配件申领 → 创建分配记录
         const reduceStock = apply.applyType === 'accessory'
@@ -126,6 +142,14 @@ export class ApplyRepository extends BaseRepository<any> {
           await tx.accessory.update({
             where: { id: apply.assetId },
             data: { quantity: { decrement: apply.quantity } }
+          })
+        }
+
+        // 设备领用 → 变更设备状态为使用中
+        if (apply.applyType === 'device' && apply.assetId) {
+          await tx.device.update({
+            where: { id: apply.assetId },
+            data: { assetsStatus: DeviceStatus.USING }
           })
         }
       }

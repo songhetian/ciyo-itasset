@@ -7,8 +7,8 @@ vi.mock('./repository.js', () => ({
     getDeviceCountByStatus: vi.fn(async (status: string) => {
       const counts: Record<string, number> = {
         in_stock: 500,
-        in_use: 600,
-        maintenance: 86,
+        using: 600,
+        repairing: 86,
         scrapped: 100
       }
       return counts[status] || 0
@@ -45,8 +45,8 @@ describe('数据中控', () => {
     expect(body.code).toBe(200)
     expect(body.data.deviceTotal).toBe(1286)
     expect(body.data.deviceByStatus.in_stock).toBe(500)
-    expect(body.data.deviceByStatus.in_use).toBe(600)
-    expect(body.data.deviceByStatus.maintenance).toBe(86)
+    expect(body.data.deviceByStatus.using).toBe(600)
+    expect(body.data.deviceByStatus.repairing).toBe(86)
     expect(body.data.deviceByStatus.scrapped).toBe(100)
     expect(body.data.accessoryTotal).toBe(350)
     expect(body.data.accessoryLowStock).toBe(15)

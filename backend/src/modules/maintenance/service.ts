@@ -10,7 +10,7 @@ import { structuredLog } from '../../lib/logger.js'
 import type { FastifyBaseLogger } from 'fastify'
 import { RepairStatus } from '@ciyo/shared'
 
-export class MaintenanceService extends BaseService<any, MaintenanceResponse> {
+export class MaintenanceService extends BaseService<any, MaintenanceResponse, MaintenanceRepository> {
   constructor(
     repository: MaintenanceRepository,
     private logger?: FastifyBaseLogger
@@ -19,7 +19,7 @@ export class MaintenanceService extends BaseService<any, MaintenanceResponse> {
   }
 
   async getList(params: MaintenanceListQuery): Promise<MaintenanceListResponse> {
-    return this.paginate(params, p => (this.repository as MaintenanceRepository).findAll(p))
+    return this.paginate(params, p => this.repo.findAll(p))
   }
 
   mapToDTO(m: any): MaintenanceResponse {
@@ -36,18 +36,38 @@ export class MaintenanceService extends BaseService<any, MaintenanceResponse> {
       assigneeId: m.assigneeId ?? null,
       assigneeName: m.assignee?.nickName ?? null,
       completeTime: m.completeTime ?? null,
+      createTime: m.createTime,
       createdAt: m.createTime,
-      updatedAt: m.updateTime
+      updatedAt: m.updateTime ?? m.createTime
     }
   }
 
   async create(input: CreateMaintenanceInput): Promise<MaintenanceResponse> {
-    const m = await this.repository.create(input)
+    const m = await this.repo.create(input)
     return this.mapToDTO(m)
   }
 
+  async start(id: number): Promise<MaintenanceResponse | null> {
+    const existing = await this.repo.findById(id)
+    if (!existing) return null
+
+    if (existing.status !== RepairStatus.PENDING) {
+      throw new BusinessError(400, `维修状态不允许开始，当前状态: ${existing.status}`)
+    }
+
+    await this.repo.update(id, { status: RepairStatus.IN_PROGRESS })
+
+    structuredLog(this.logger!, 'info', 'MaintenanceService', 'start', '维修开始', {
+      maintenanceId: id,
+      deviceId: existing.deviceId
+    })
+
+    const m = await this.repo.findById(id)
+    return m ? this.mapToDTO(m) : null
+  }
+
   async complete(id: number): Promise<MaintenanceResponse | null> {
-    const existing = await this.repository.findById(id)
+    const existing = await this.repo.findById(id)
     if (!existing) return null
 
     if (existing.status !== RepairStatus.IN_PROGRESS) {
@@ -55,14 +75,14 @@ export class MaintenanceService extends BaseService<any, MaintenanceResponse> {
     }
 
     const { deviceId } = existing
-    await (this.repository as MaintenanceRepository).completeMaintenance(id, deviceId)
+    await this.repo.completeMaintenance(id, deviceId)
 
     structuredLog(this.logger!, 'info', 'MaintenanceService', 'complete', '维修完成', {
       maintenanceId: id,
       deviceId
     })
 
-    const m = await this.repository.findById(id)
+    const m = await this.repo.findById(id)
     return m ? this.mapToDTO(m) : null
   }
 }
