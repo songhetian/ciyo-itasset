@@ -12,7 +12,7 @@ Standard vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human,
 
 ### Domain docs
 
-Single-context layout with `CONTEXT.md` and `docs/adr/` at repo root. See `docs/agents/domain.md`.
+Single-context layout. The authoritative domain documentation is at `domain.md` (project root). Consumer rules for agents are at `docs/agents/domain.md`. See also `docs/adr/` for architecture decisions.
 
 ## 项目概述
 

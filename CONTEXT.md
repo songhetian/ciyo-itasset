@@ -126,11 +126,11 @@
 
 | 层级 | 说明 |
 |------|------|
-| **前端展示层** | Vue3 + Element Plus，负责界面展示和交互 |
-| **API接口层** | Spring Boot Controller，处理HTTP请求 |
-| **业务逻辑层** | Service层，实现核心业务逻辑 |
-| **数据访问层** | MyBatis Plus Mapper，数据库操作 |
-| **数据层** | MySQL数据库，存储业务数据 |
+| **前端展示层** | React 19 + Arco Design Pro + Zustand + React Query，负责界面展示和交互 |
+| **API接口层** | Fastify Controller + Prisma ORM，处理HTTP请求 |
+| **业务逻辑层** | Service层（TypeScript），实现核心业务逻辑 |
+| **数据访问层** | Prisma Repository，数据库操作 |
+| **数据层** | PostgreSQL数据库，存储业务数据 |
 
 ### 3.2 核心表设计
 
@@ -336,11 +336,11 @@
 
 | 债务类型 | 问题描述 | 影响范围 |
 |----------|----------|----------|
-| **冗余页面** | 供应商、折旧规则、物理位置、厂商、服务等页面需要删除 | `src/views/itam/suppliers`, `depreciations`, `locations`, `manufacturers`, `offering` |
-| **配件页面改造** | 配件页面需要增加品牌字段（下拉单选）、库存预警展示 | `src/views/itam/accessories` |
-| **型号页面改造** | 型号页面需要改为配件组合配置 | `src/views/itam/models` |
-| **设备页面改造** | 设备页面需要增加升级记录、报废功能 | `src/views/itam/device` |
-| **申请页面改造** | 统一设备领用、配件申领、维修申请入口 | `src/views/itam/requests` |
+| **冗余页面** | 供应商、折旧规则、物理位置、厂商、服务等页面需要删除 | `src/pages/suppliers`, `depreciations`, `locations`, `manufacturers`, `offering` |
+| **配件页面改造** | 配件页面需要增加品牌字段（下拉单选）、库存预警展示 | `src/pages/accessories` |
+| **型号页面改造** | 型号页面需要改为配件组合配置 | `src/pages/models` |
+| **设备页面改造** | 设备页面需要增加升级记录、报废功能 | `src/pages/devices` |
+| **申请页面改造** | 统一设备领用、配件申领、维修申请入口 | `src/pages/applications` |
 
 ---
 

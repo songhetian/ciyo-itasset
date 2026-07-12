@@ -1,0 +1,890 @@
+// =============================================
+// CIYO IT资产管理系统 — Prisma Schema (MySQL)
+// 版本: 3.0.0 (v2 重写)
+// 说明: 由 sql/init-refactor.sql 全量移植，表结构/字段/类型严格对应，禁止改动。
+//       主键与 FK 使用 Int（对应原 bigint），逻辑删除列保留。
+// =============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================
+// 系统基础表 (sys_*)
+// =============================================
+
+model User {
+  id           Int   @id @default(autoincrement())
+  deptId       Int?  @map("dept_id") @db.Int
+  userName     String   @unique @map("user_name") @db.VarChar(30)
+  nickName     String   @map("nick_name") @db.VarChar(30)
+  email        String   @default("") @db.VarChar(50)
+  phonenumber  String   @default("") @db.VarChar(11)
+  sex          String   @default("0") @db.Char(1)
+  avatar       String   @default("") @db.VarChar(100)
+  password     String   @default("") @db.VarChar(100)
+  status       String   @default("0") @db.Char(1)
+  delFlag      String   @default("0") @map("del_flag") @db.Char(1)
+  loginIp      String   @default("") @map("login_ip") @db.VarChar(50)
+  loginDate    DateTime? @map("login_date")
+  createBy     Int?  @map("create_by") @db.Int
+  createTime   DateTime? @map("create_time")
+  updateBy     Int?  @map("update_by") @db.Int
+  updateTime   DateTime? @map("update_time")
+  remark       String?  @db.VarChar(500)
+  extraInfo    Json?    @map("extra_info")
+
+  @@map("sys_user")
+}
+
+model Dept {
+  id         Int   @id @default(autoincrement())
+  parentId   Int   @default(0) @map("parent_id") @db.Int
+  ancestors  String   @default("") @db.VarChar(50)
+  deptName   String   @map("dept_name") @db.VarChar(30)
+  orderNum   Int      @default(0) @map("order_num")
+  leader     String?  @db.VarChar(20)
+  phone      String?  @db.VarChar(11)
+  email      String?  @db.VarChar(50)
+  status     String   @default("0") @db.Char(1)
+  delFlag    String   @default("0") @map("del_flag") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+
+  @@index([parentId], map: "idx_parent_id")
+  @@map("sys_dept")
+}
+
+model Role {
+  id         Int   @id @default(autoincrement())
+  roleName   String   @map("role_name") @db.VarChar(30)
+  roleKey    String   @map("role_key") @db.VarChar(100)
+  roleSort   Int      @default(0) @map("role_sort")
+  dataScope  String   @default("1") @map("data_scope") @db.Char(1)
+  status     String   @default("0") @db.Char(1)
+  delFlag    String   @default("0") @map("del_flag") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+  remark     String?  @db.VarChar(500)
+
+  @@index([roleKey], map: "idx_role_key")
+  @@map("sys_role")
+}
+
+model UserRole {
+  userId Int @map("user_id") @db.Int
+  roleId Int @map("role_id") @db.Int
+
+  @@id([userId, roleId])
+  @@map("sys_user_role")
+}
+
+model Menu {
+  id         Int   @id @default(autoincrement())
+  menuName   String   @map("menu_name") @db.VarChar(50)
+  parentId   Int   @default(0) @map("parent_id") @db.Int
+  orderNum   Int      @default(0) @map("order_num")
+  path       String   @default("") @db.VarChar(200)
+  component  String   @default("") @db.VarChar(255)
+  query      String   @default("") @db.VarChar(255)
+  isFrame    String   @default("1") @map("is_frame") @db.Char(1)
+  isCache    String   @default("0") @map("is_cache") @db.Char(1)
+  menuType   String   @map("menu_type") @db.Char(1)
+  visible    String   @default("0") @db.Char(1)
+  status     String   @default("0") @db.Char(1)
+  perms      String   @default("") @db.VarChar(100)
+  icon       String   @default("") @db.VarChar(100)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+  remark     String?  @db.VarChar(500)
+
+  @@index([parentId], map: "idx_parent_id")
+  @@map("sys_menu")
+}
+
+model RoleMenu {
+  roleId Int @map("role_id") @db.Int
+  menuId Int @map("menu_id") @db.Int
+
+  @@id([roleId, menuId])
+  @@map("sys_role_menu")
+}
+
+model DictType {
+  id         Int   @id @default(autoincrement())
+  dictName   String   @default("") @map("dict_name") @db.VarChar(100)
+  dictType   String   @default("") @map("dict_type") @db.VarChar(100)
+  status     String   @default("0") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+  remark     String?  @db.VarChar(500)
+
+  @@unique([dictType], map: "dict_type")
+  @@map("sys_dict_type")
+}
+
+model DictData {
+  id          Int   @id @default(autoincrement())
+  dictSort    Int      @default(0) @map("dict_sort")
+  dictLabel   String   @default("") @map("dict_label") @db.VarChar(100)
+  dictValue   String   @default("") @map("dict_value") @db.VarChar(100)
+  dictType    String   @default("") @map("dict_type") @db.VarChar(100)
+  cssClass    String?  @map("css_class") @db.VarChar(100)
+  listClass   String?  @map("list_class") @db.VarChar(100)
+  isDefault   String   @default("N") @map("is_default") @db.Char(1)
+  status      String   @default("0") @db.VarChar(2)
+  createBy    Int?  @map("create_by") @db.Int
+  createTime  DateTime? @map("create_time")
+  updateBy    Int?  @map("update_by") @db.Int
+  updateTime  DateTime? @map("update_time")
+  remark      String?  @db.VarChar(500)
+
+  @@index([dictType], map: "dict_type")
+  @@map("sys_dict_data")
+}
+
+model Config {
+  id         Int   @id @default(autoincrement())
+  configName String   @default("") @map("config_name") @db.VarChar(100)
+  configKey  String   @default("") @map("config_key") @db.VarChar(100)
+  configValue String  @default("") @map("config_value") @db.VarChar(500)
+  configType String   @default("N") @map("config_type") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+  remark     String?  @db.VarChar(500)
+
+  @@index([configKey], map: "config_key")
+  @@index([configType], map: "config_type")
+  @@map("sys_config")
+}
+
+model EnvConfig {
+  id         Int   @id @default(autoincrement())
+  envKey     String   @default("") @map("env_key") @db.VarChar(100)
+  envValue   Json     @map("env_value")
+  updateTime DateTime? @map("update_time")
+  createTime DateTime? @map("create_time")
+
+  @@index([envKey], map: "env_key")
+  @@map("sys_env_config")
+}
+
+model SysFile {
+  id         Int   @id @default(autoincrement())
+  originName String?  @map("origin_name") @db.VarChar(255)
+  fileName   String?  @map("file_name") @db.VarChar(255)
+  filePath   String?  @map("file_path") @db.VarChar(500)
+  fileSize   Int?  @map("file_size") @db.Int
+  fileType   String?  @map("file_type") @db.VarChar(50)
+  fileExt    String?  @map("file_ext") @db.VarChar(20)
+  bucketName String?  @map("bucket_name") @db.VarChar(100)
+  status     String   @default("0") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+
+  @@index([fileType], map: "idx_file_type")
+  @@index([createTime], map: "idx_create_time")
+  @@map("sys_file")
+}
+
+model Post {
+  id         Int   @id @default(autoincrement())
+  postCode   String   @map("post_code") @db.VarChar(64)
+  postName   String   @map("post_name") @db.VarChar(50)
+  postSort   Int      @default(0) @map("post_sort")
+  level      Int      @default(0)
+  leaderPost Int      @default(0) @map("leader_post")
+  status     String   @default("0") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+  remark     String?  @db.VarChar(500)
+
+  @@index([postCode], map: "idx_post_code")
+  @@map("sys_post")
+}
+
+model DeptPost {
+  id            Int   @id @default(autoincrement())
+  deptId        Int   @map("dept_id") @db.Int
+  postId        Int   @map("post_id") @db.Int
+  postShowName  String   @map("post_show_name") @db.VarChar(255)
+  updateTime    DateTime? @map("update_time")
+  createTime    DateTime @default(now()) @map("create_time")
+
+  @@unique([deptId, postId], map: "dept_id")
+  @@map("sys_dept_post")
+}
+
+model UserPost {
+  userId Int @map("user_id") @db.Int
+  postId Int @map("post_id") @db.Int
+
+  @@id([userId, postId])
+  @@map("sys_user_post")
+}
+
+model RoleDept {
+  roleId Int @map("role_id") @db.Int
+  deptId Int @map("dept_id") @db.Int
+
+  @@id([roleId, deptId])
+  @@map("sys_role_dept")
+}
+
+model Announcement {
+  id           Int   @id @default(autoincrement())
+  title        String   @map("title") @db.VarChar(255)
+  content      String?  @db.Text
+  startTime    DateTime? @map("start_time")
+  endTime      DateTime? @map("end_time")
+  sender       String?  @db.VarChar(64)
+  priority     String?  @db.Char(1)
+  msgCategory  String?  @map("msg_category") @db.Char(1)
+  msgType      String?  @map("msg_type") @db.Char(1)
+  sendStatus   String?  @map("send_status") @db.Char(1)
+  sendTime     DateTime? @map("send_time")
+  cancelTime   DateTime? @map("cancel_time")
+  delFlag      String   @default("0") @map("del_flag") @db.Char(1)
+  userIds      String?  @map("user_ids") @db.VarChar(500)
+  busType      String?  @map("bus_type") @db.VarChar(20)
+  busId        String?  @map("bus_id") @db.VarChar(64)
+  openType     String   @default("default") @map("open_type") @db.VarChar(20)
+  openPage     String?  @map("open_page") @db.VarChar(255)
+  msgAbstract  String?  @map("msg_abstract") @db.VarChar(500)
+  createBy     Int?  @map("create_by") @db.Int
+  createTime   DateTime? @map("create_time")
+  updateBy     Int?  @map("update_by") @db.Int
+  updateTime   DateTime? @map("update_time")
+
+  @@index([sendStatus], map: "idx_send_status")
+  @@index([msgCategory], map: "idx_msg_category")
+  @@map("sys_announcement")
+}
+
+model AnnouncementSend {
+  id            Int   @id @default(autoincrement())
+  announcementId Int   @map("announcement_id") @db.Int
+  userId        Int   @map("user_id") @db.Int
+  isRead        String   @default("0") @map("is_read") @db.Char(1)
+  readTime      DateTime? @map("read_time")
+
+  @@index([announcementId], map: "idx_announcement_id")
+  @@index([userId], map: "idx_user_id")
+  @@map("sys_announcement_send")
+}
+
+model Msg {
+  id           Int   @id @default(autoincrement())
+  msgId        String?  @map("msg_id") @db.VarChar(64)
+  title        String?  @db.VarChar(100)
+  content      String?  @db.Text
+  msgParams    String?  @map("msg_params") @db.VarChar(500)
+  receiver     String?  @db.VarChar(500)
+  result       String?  @db.VarChar(500)
+  sendNum      Int      @default(0) @map("send_num")
+  sendStatus   String   @default("0") @map("send_status") @db.Char(1)
+  sendTime     DateTime? @map("send_time")
+  type         String?  @db.Char(1)
+  remark       String?  @db.VarChar(500)
+  sendDetailId Int?  @map("send_detail_id") @db.Int
+  extStatus    Int?     @map("ext_status")
+  createBy     Int?  @map("create_by") @db.Int
+  createTime   DateTime? @map("create_time")
+  updateBy     Int?  @map("update_by") @db.Int
+  updateTime   DateTime? @map("update_time")
+
+  @@index([sendStatus], map: "idx_send_status")
+  @@index([createTime], map: "idx_create_time")
+  @@map("sys_msg")
+}
+
+model MsgSendDetail {
+  id       Int   @id @default(autoincrement())
+  msgId    Int   @map("msg_id") @db.Int
+  userId   Int   @map("user_id") @db.Int
+  isRead   String   @default("0") @map("is_read") @db.Char(1)
+  readTime DateTime? @map("read_time")
+
+  @@index([msgId], map: "idx_msg_id")
+  @@index([userId], map: "idx_user_id")
+  @@map("sys_msg_send_detail")
+}
+
+model MsgTemplate {
+  id              Int   @id @default(autoincrement())
+  templateName    String   @map("template_name") @db.VarChar(100)
+  templateCode    String   @map("template_code") @db.VarChar(100)
+  templateContent String?  @map("template_content") @db.Text
+  templateType    String   @default("1") @map("template_type") @db.Char(1)
+  status          String   @default("0") @db.Char(1)
+  createBy        Int?  @map("create_by") @db.Int
+  createTime      DateTime? @map("create_time")
+  updateBy        Int?  @map("update_by") @db.Int
+  updateTime      DateTime? @map("update_time")
+
+  @@unique([templateCode], map: "idx_template_code")
+  @@map("sys_msg_template")
+}
+
+model CustomField {
+  id          Int   @id @default(autoincrement())
+  formId      Int   @map("form_id") @db.Int
+  fieldKey    String   @map("field_key") @db.VarChar(50)
+  fieldLabel  String   @map("field_label") @db.VarChar(100)
+  fieldType   String   @map("field_type") @db.VarChar(30)
+  fieldProps  String?  @map("field_props") @db.Text
+  fieldRules  String?  @map("field_rules") @db.Text
+  fieldSort   Int      @default(0) @map("field_sort")
+  isRequired  String   @default("0") @map("is_required") @db.Char(1)
+  isUnique    String   @default("0") @map("is_unique") @db.Char(1)
+  isSearch    String   @default("0") @map("is_search") @db.Char(1)
+  isEdit      String   @default("1") @map("is_edit") @db.Char(1)
+  isShow      String   @default("1") @map("is_show") @db.Char(1)
+  createBy    Int?  @map("create_by") @db.Int
+  createTime  DateTime? @map("create_time")
+  updateBy    Int?  @map("update_by") @db.Int
+  updateTime  DateTime? @map("update_time")
+
+  @@index([formId], map: "idx_form_id")
+  @@index([fieldKey], map: "idx_field_key")
+  @@map("sys_custom_field")
+}
+
+model CustomFieldValue {
+  id         Int   @id @default(autoincrement())
+  fieldId    Int   @map("field_id") @db.Int
+  recordId   Int   @map("record_id") @db.Int
+  fieldValue String?  @map("field_value") @db.VarChar(2000)
+
+  @@index([fieldId], map: "idx_field_id")
+  @@index([recordId], map: "idx_record_id")
+  @@map("sys_custom_field_value")
+}
+
+model CustomForm {
+  id         Int   @id @default(autoincrement())
+  formName   String   @map("form_name") @db.VarChar(100)
+  formCode   String   @map("form_code") @db.VarChar(100)
+  formType   String?  @map("form_type") @db.VarChar(50)
+  status     String   @default("0") @db.Char(1)
+  createBy   Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy   Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+
+  @@unique([formCode], map: "idx_form_code")
+  @@map("sys_custom_form")
+}
+
+model RbacFunctionality {
+  id        Int   @id @default(autoincrement())
+  funcName  String   @map("func_name") @db.VarChar(100)
+  funcCode  String   @map("func_code") @db.VarChar(100)
+  parentId  Int   @default(0) @map("parent_id") @db.Int
+  sort      Int      @default(0)
+  status    String   @default("0") @db.Char(1)
+  createBy  Int?  @map("create_by") @db.Int
+  createTime DateTime? @map("create_time")
+  updateBy  Int?  @map("update_by") @db.Int
+  updateTime DateTime? @map("update_time")
+
+  @@unique([funcCode], map: "idx_func_code")
+  @@index([parentId], map: "idx_parent_id")
+  @@map("sys_rbac_functionality")
+}
+
+model Logininfor {
+  id           Int   @id @default(autoincrement())
+  userName     String   @default("") @map("user_name") @db.VarChar(50)
+  ipaddr       String   @default("") @db.VarChar(50)
+  loginLocation String  @default("") @map("login_location") @db.VarChar(255)
+  browser      String   @default("") @db.VarChar(50)
+  os           String   @default("") @db.VarChar(50)
+  status       String   @default("0") @db.Char(1)
+  msg          String   @default("") @db.VarChar(255)
+  loginTime    DateTime? @map("login_time")
+
+  @@index([userName], map: "idx_user_name")
+  @@index([loginTime], map: "idx_login_time")
+  @@map("sys_logininfor")
+}
+
+model OperLog {
+  id             Int   @id @default(autoincrement())
+  title          String   @default("") @db.VarChar(50)
+  businessType   Int      @default(0) @map("business_type")
+  method         String   @default("") @db.VarChar(100)
+  requestMethod  String   @default("") @map("request_method") @db.VarChar(10)
+  operatorType   Int      @default(0) @map("operator_type")
+  operName       String   @default("") @map("oper_name") @db.VarChar(50)
+  deptName       String   @default("") @map("dept_name") @db.VarChar(50)
+  operUrl        String   @default("") @map("oper_url") @db.VarChar(255)
+  operIp         String   @default("") @map("oper_ip") @db.VarChar(50)
+  operLocation   String   @default("") @map("oper_location") @db.VarChar(255)
+  operParam      String   @default("") @map("oper_param") @db.VarChar(2000)
+  jsonResult     String   @default("") @map("json_result") @db.VarChar(2000)
+  status         Int      @default(0)
+  errorMsg       String   @default("") @map("error_msg") @db.VarChar(2000)
+  operTime       DateTime? @map("oper_time")
+
+  @@index([operTime], map: "idx_oper_time")
+  @@index([operName], map: "idx_oper_name")
+  @@index([businessType], map: "idx_business_type")
+  @@map("sys_oper_log")
+}
+
+model Job {
+  id             Int   @id @default(autoincrement())
+  jobName        String   @default("") @map("job_name") @db.VarChar(64)
+  jobGroup       String   @default("DEFAULT") @map("job_group") @db.VarChar(64)
+  invokeTarget   String   @map("invoke_target") @db.VarChar(500)
+  cronExpression String   @default("") @map("cron_expression") @db.VarChar(255)
+  misfirePolicy  String   @default("3") @map("misfire_policy") @db.VarChar(20)
+  concurrent     Boolean  @default(true)
+  status         Boolean  @default(false)
+  startTime      DateTime? @map("start_time")
+  endTime        DateTime? @map("end_time")
+  createBy       Int?  @map("create_by") @db.Int
+  createTime     DateTime? @map("create_time")
+  updateBy       Int?  @map("update_by") @db.Int
+  updateTime     DateTime? @map("update_time")
+  remark         String   @default("") @db.VarChar(500)
+
+  @@unique([jobName, jobGroup], map: "uk_job_name_group")
+  @@map("sys_job")
+}
+
+model JobLog {
+  id            Int   @id @default(autoincrement())
+  jobName       String   @map("job_name") @db.VarChar(64)
+  jobGroup      String   @map("job_group") @db.VarChar(64)
+  invokeTarget  String   @map("invoke_target") @db.VarChar(500)
+  jobMessage    String   @default("") @map("job_message") @db.VarChar(500)
+  status        String   @default("0") @db.Char(1)
+  exceptionInfo String   @default("") @map("exception_info") @db.VarChar(2000)
+  createTime    DateTime? @map("create_time")
+
+  @@index([createTime], map: "idx_create_time")
+  @@index([jobName], map: "idx_job_name")
+  @@map("sys_job_log")
+}
+
+model Notice {
+  id            Int   @id @default(autoincrement())
+  noticeTitle   String   @map("notice_title") @db.VarChar(50)
+  noticeType    String   @default("1") @map("notice_type") @db.Char(1)
+  noticeContent String?  @map("notice_content") @db.Text
+  status        String   @default("0") @db.Char(1)
+  createBy      Int?  @map("create_by") @db.Int
+  createTime    DateTime? @map("create_time")
+  updateBy      Int?  @map("update_by") @db.Int
+  updateTime    DateTime? @map("update_time")
+
+  @@index([noticeType], map: "idx_notice_type")
+  @@index([status], map: "idx_status")
+  @@map("sys_notice")
+}
+
+// =============================================
+// ITAM 业务表 (itam_*)
+// =============================================
+
+model Category {
+  id           Int   @id @default(autoincrement())
+  name         String   @db.VarChar(255)
+  code         String?  @db.VarChar(50)
+  parentId     Int?  @map("parent_id") @db.Int
+  categoryType String   @map("category_type") @db.VarChar(50)
+  deleted      Boolean  @default(false)
+  createTime   DateTime @default(now()) @map("create_time")
+  updateTime   DateTime? @map("update_time")
+  createBy     Int?  @map("create_by") @db.Int
+  updateBy     Int?  @map("update_by") @db.Int
+
+  @@index([categoryType], map: "idx_category_type")
+  @@index([parentId], map: "idx_parent")
+  @@index([code], map: "idx_code")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_categories")
+}
+
+model Brand {
+  id          Int   @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  description String?  @db.VarChar(500)
+  deleted     Boolean  @default(false)
+  createTime  DateTime @default(now()) @map("create_time")
+  updateTime  DateTime? @map("update_time")
+  createBy    Int?  @map("create_by") @db.Int
+  updateBy    Int?  @map("update_by") @db.Int
+
+  @@index([name], map: "idx_name")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_brands")
+}
+
+model AccessoryBrand {
+  id         Int   @id @default(autoincrement())
+  accessoryId Int   @map("accessory_id") @db.Int
+  brandId    Int   @map("brand_id") @db.Int
+  deleted    Boolean  @default(false)
+  createTime DateTime @default(now()) @map("create_time")
+  updateTime DateTime? @map("update_time")
+  createBy   Int?  @map("create_by") @db.Int
+  updateBy   Int?  @map("update_by") @db.Int
+
+  @@unique([accessoryId, brandId], map: "uk_accessory_brand")
+  @@index([accessoryId], map: "idx_accessory")
+  @@index([brandId], map: "idx_brand")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_accessory_brands")
+}
+
+model Accessory {
+  id                    Int   @id @default(autoincrement())
+  name                  String   @db.VarChar(255)
+  assetNumber           String?  @map("asset_number") @db.VarChar(255)
+  categoryId            Int   @map("category_id") @db.Int
+  specifications        String?  @db.VarChar(255)
+  quantity              Int      @map("quantity")
+  minQuantity           Int?     @map("min_quantity")
+  warrantyExpirationDate DateTime? @map("warranty_expiration_date") @db.Date
+  serialNumber          String?  @map("serial_number") @db.VarChar(255)
+  description           String?  @db.Text
+  deleted               Boolean  @default(false)
+  createTime            DateTime @default(now()) @map("create_time")
+  updateTime            DateTime? @map("update_time")
+  createBy              Int?  @map("create_by") @db.Int
+  updateBy              Int?  @map("update_by") @db.Int
+
+  @@index([name], map: "idx_name")
+  @@index([categoryId], map: "idx_category")
+  @@index([assetNumber], map: "idx_asset_number")
+  @@index([deleted], map: "idx_deleted")
+  @@index([categoryId, deleted], map: "idx_category_deleted")
+  @@map("itam_accessories")
+}
+
+model Model {
+  id          Int   @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  modelNumber String?  @map("model_number") @db.VarChar(100)
+  categoryId  Int   @map("category_id") @db.Int
+  deleted     Boolean  @default(false)
+  createTime  DateTime @default(now()) @map("create_time")
+  updateTime  DateTime? @map("update_time")
+  createBy    Int?  @map("create_by") @db.Int
+  updateBy    Int?  @map("update_by") @db.Int
+
+  @@index([name], map: "idx_name")
+  @@index([categoryId], map: "idx_category")
+  @@index([modelNumber], map: "idx_model_number")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_models")
+}
+
+model ModelAccessory {
+  id          Int   @id @default(autoincrement())
+  modelId     Int   @map("model_id") @db.Int
+  accessoryId Int   @map("accessory_id") @db.Int
+  quantity    Int      @default(1)
+  deleted     Boolean  @default(false)
+  createTime  DateTime @default(now()) @map("create_time")
+  updateTime  DateTime? @map("update_time")
+  createBy    Int?  @map("create_by") @db.Int
+  updateBy    Int?  @map("update_by") @db.Int
+
+  @@unique([modelId, accessoryId], map: "uk_model_accessory")
+  @@index([modelId], map: "idx_model")
+  @@index([accessoryId], map: "idx_accessory")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_model_accessories")
+}
+
+model Device {
+  id            Int   @id @default(autoincrement())
+  name          String   @db.VarChar(255)
+  deviceNo      String   @map("device_no") @db.VarChar(255)
+  categoryId    Int   @map("category_id") @db.Int
+  modelId       Int?  @map("model_id") @db.Int
+  serialNumber  String?  @map("serial_number") @db.VarChar(255)
+  assetsStatus  String   @default("in_stock") @map("assets_status") @db.VarChar(50)
+  assignedTo    Int?  @map("assigned_to") @db.Int
+  deptId        Int?  @map("dept_id") @db.Int
+  purchaseDate  DateTime? @map("purchase_date") @db.Date
+  warrantyDate  DateTime? @map("warranty_date") @db.Date
+  description   String?  @db.Text
+  deleted       Boolean  @default(false)
+  createTime    DateTime @default(now()) @map("create_time")
+  updateTime    DateTime? @map("update_time")
+  createBy      Int?  @map("create_by") @db.Int
+  updateBy      Int?  @map("update_by") @db.Int
+
+  @@index([name], map: "idx_name")
+  @@index([categoryId], map: "idx_category")
+  @@index([modelId], map: "idx_model")
+  @@index([assetsStatus], map: "idx_status")
+  @@unique([deviceNo], map: "uk_device_no")
+  @@index([assignedTo], map: "idx_assigned_to")
+  @@index([deptId], map: "idx_dept_id")
+  @@index([deleted], map: "idx_deleted")
+  @@index([assetsStatus, deleted], map: "idx_status_deleted")
+  @@index([deptId, assetsStatus, deleted], map: "idx_dept_status_deleted")
+  @@index([categoryId, assetsStatus, deleted], map: "idx_category_status_deleted")
+  @@index([modelId, deleted], map: "idx_model_deleted")
+  @@map("itam_device")
+}
+
+model DeviceAccessory {
+  id          Int   @id @default(autoincrement())
+  deviceId    Int   @map("device_id") @db.Int
+  accessoryId Int   @map("accessory_id") @db.Int
+  quantity    Int      @default(1)
+  deleted     Boolean  @default(false)
+  createTime  DateTime @default(now()) @map("create_time")
+  updateTime  DateTime? @map("update_time")
+  createBy    Int?  @map("create_by") @db.Int
+  updateBy    Int?  @map("update_by") @db.Int
+
+  @@unique([deviceId, accessoryId], map: "uk_device_accessory")
+  @@index([deviceId], map: "idx_device")
+  @@index([accessoryId], map: "idx_accessory")
+  @@index([deleted], map: "idx_deleted")
+  @@index([deviceId, deleted], map: "idx_device_deleted")
+  @@map("itam_device_accessories")
+}
+
+model DeviceUpgrade {
+  id                  Int   @id @default(autoincrement())
+  deviceId            Int   @map("device_id") @db.Int
+  accessoryId         Int   @map("accessory_id") @db.Int
+  operationType       String   @map("operation_type") @db.VarChar(50)
+  originalAccessoryId Int?  @map("original_accessory_id") @db.Int
+  quantity            Int      @default(1)
+  note                String?  @db.VarChar(255)
+  deleted             Boolean  @default(false)
+  createTime          DateTime @default(now()) @map("create_time")
+  updateTime          DateTime? @map("update_time")
+  createBy            Int?  @map("create_by") @db.Int
+  updateBy            Int?  @map("update_by") @db.Int
+
+  @@index([deviceId], map: "idx_device")
+  @@index([accessoryId], map: "idx_accessory")
+  @@index([operationType], map: "idx_operation")
+  @@index([createTime], map: "idx_create_time")
+  @@index([deleted], map: "idx_deleted")
+  @@index([deviceId, createTime], map: "idx_device_create_time")
+  @@map("itam_device_upgrades")
+}
+
+model Allocation {
+  id                 Int   @id @default(autoincrement())
+  assetId            Int   @map("asset_id") @db.Int
+  assetType          String   @map("asset_type") @db.VarChar(50)
+  ownerId            Int?  @map("owner_id") @db.Int
+  ownerType          String   @map("owner_type") @db.VarChar(50)
+  quantity           Int      @default(1)
+  allocationDate     DateTime @default(now()) @map("allocation_date")
+  expectedReturnDate DateTime? @map("expected_return_date")
+  returnDate         DateTime? @map("return_date")
+  status             String   @default("active") @db.VarChar(50)
+  note               String?  @db.VarChar(255)
+  deleted            Boolean  @default(false)
+  createTime         DateTime @default(now()) @map("create_time")
+  updateTime         DateTime? @map("update_time")
+  createBy           Int?  @map("create_by") @db.Int
+  updateBy           Int?  @map("update_by") @db.Int
+
+  @@index([assetId], map: "idx_asset")
+  @@index([assetType], map: "idx_asset_type")
+  @@index([ownerId], map: "idx_owner")
+  @@index([status], map: "idx_status")
+  @@index([deleted], map: "idx_deleted")
+  @@index([assetId, assetType], map: "idx_asset_id_type")
+  @@index([assetId, status], map: "idx_asset_status")
+  @@index([ownerId, status], map: "idx_owner_status")
+  @@map("itam_allocations")
+}
+
+model Inventory {
+  id           Int   @id @default(autoincrement())
+  taskNo       String   @map("task_no") @db.VarChar(100)
+  name         String   @db.VarChar(100)
+  deptId       Int?  @map("dept_id") @db.Int
+  creatorId    Int?  @map("creator_id") @db.Int
+  status       String   @default("pending") @db.VarChar(50)
+  inventoryDate DateTime @default(now()) @map("inventory_date")
+  completeTime DateTime? @map("complete_time")
+  note         String?  @db.VarChar(255)
+  deleted      Boolean  @default(false)
+  createTime   DateTime @default(now()) @map("create_time")
+  updateTime   DateTime? @map("update_time")
+  createBy     Int?  @map("create_by") @db.Int
+  updateBy     Int?  @map("update_by") @db.Int
+
+  @@unique([taskNo], map: "uk_inventory_task_no")
+  @@index([deptId], map: "idx_dept")
+  @@index([status], map: "idx_status")
+  @@index([inventoryDate], map: "idx_inventory_date")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_inventory")
+}
+
+model InventoryItem {
+  id         Int   @id @default(autoincrement())
+  inventoryId Int   @map("inventory_id") @db.Int
+  deviceId   Int   @map("device_id") @db.Int
+  result     String   @default("pending") @db.VarChar(50)
+  checkTime  DateTime @default(now()) @map("check_time")
+  checkerId  Int?  @map("checker_id") @db.Int
+  note       String?  @db.VarChar(255)
+  deleted    Boolean  @default(false)
+  createTime DateTime @default(now()) @map("create_time")
+  updateTime DateTime? @map("update_time")
+  createBy   Int?  @map("create_by") @db.Int
+  updateBy   Int?  @map("update_by") @db.Int
+
+  @@index([inventoryId], map: "idx_inventory")
+  @@index([deviceId], map: "idx_device")
+  @@index([result], map: "idx_result")
+  @@index([checkTime], map: "idx_check_time")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_inventory_items")
+}
+
+model Fault {
+  id                Int   @id @default(autoincrement())
+  faultNo           String   @map("fault_no") @db.VarChar(100)
+  assetType         String?  @map("asset_type") @db.VarChar(50)
+  assetId           Int?  @map("asset_id") @db.Int
+  deviceId          Int   @map("device_id") @db.Int
+  faultType         String   @map("fault_type") @db.VarChar(50)
+  failureName       String?  @map("failure_name") @db.VarChar(255)
+  failureDate       String?  @map("failure_date") @db.VarChar(50)
+  faultDescription  String?  @map("fault_description") @db.Text
+  reportTime        DateTime @default(now()) @map("report_time")
+  reporterId        Int?  @map("reporter_id") @db.Int
+  status            String   @default("reported") @db.VarChar(50)
+  resolveTime       DateTime? @map("resolve_time")
+  resolvedBy        Int?  @map("resolved_by") @db.Int
+  resolveDescription String? @map("resolve_description") @db.Text
+  deleted           Boolean  @default(false)
+  createTime        DateTime @default(now()) @map("create_time")
+  updateTime        DateTime? @map("update_time")
+  createBy          Int?  @map("create_by") @db.Int
+  updateBy          Int?  @map("update_by") @db.Int
+
+  @@unique([faultNo], map: "uk_fault_no")
+  @@index([deviceId], map: "idx_device")
+  @@index([status], map: "idx_status")
+  @@index([reportTime], map: "idx_report_time")
+  @@index([deviceId, status], map: "idx_device_status")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_fault")
+}
+
+model Repair {
+  id              Int   @id @default(autoincrement())
+  repairNo        String   @map("repair_no") @db.VarChar(100)
+  deviceId        Int   @map("device_id") @db.Int
+  faultId         Int?  @map("fault_id") @db.Int
+  repairType      String   @map("repair_type") @db.VarChar(50)
+  applicantId     Int   @map("applicant_id") @db.Int
+  repairDescription String? @map("repair_description") @db.Text
+  repairDate      DateTime @default(now()) @map("repair_date")
+  repairerId      Int?  @map("repairer_id") @db.Int
+  status          String   @default("pending") @db.VarChar(50)
+  repairCost      Decimal? @map("repair_cost") @db.Decimal(18, 2)
+  resultDesc      String?  @map("result_desc") @db.VarChar(500)
+  completeTime    DateTime? @map("complete_time")
+  note            String?  @db.VarChar(255)
+  deleted         Boolean  @default(false)
+  createTime      DateTime @default(now()) @map("create_time")
+  updateTime      DateTime? @map("update_time")
+  createBy        Int?  @map("create_by") @db.Int
+  updateBy        Int?  @map("update_by") @db.Int
+
+  @@unique([repairNo], map: "uk_repair_no")
+  @@index([deviceId], map: "idx_device")
+  @@index([faultId], map: "idx_fault")
+  @@index([applicantId], map: "idx_applicant")
+  @@index([status], map: "idx_status")
+  @@index([repairDate], map: "idx_repair_date")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_repair")
+}
+
+model Apply {
+  id               Int   @id @default(autoincrement())
+  applyNo          String   @map("apply_no") @db.VarChar(100)
+  applyType        String   @map("apply_type") @db.VarChar(50)
+  assetId          Int?  @map("asset_id") @db.Int
+  assetType        String?  @map("asset_type") @db.VarChar(50)
+  applicantId      Int   @map("applicant_id") @db.Int
+  applicantDeptId  Int?  @map("applicant_dept_id") @db.Int
+  description      String?  @db.Text
+  quantity         Int      @default(1)
+  status           String   @default("pending") @db.VarChar(50)
+  approverId       Int?  @map("approver_id") @db.Int
+  approvalTime     DateTime? @map("approval_time")
+  approvalNote     String?  @map("approval_note") @db.VarChar(255)
+  deleted          Boolean  @default(false)
+  createTime       DateTime @default(now()) @map("create_time")
+  updateTime       DateTime? @map("update_time")
+  createBy         Int?  @map("create_by") @db.Int
+  updateBy         Int?  @map("update_by") @db.Int
+
+  @@unique([applyNo], map: "uk_apply_no")
+  @@index([applicantId], map: "idx_applicant")
+  @@index([status], map: "idx_status")
+  @@index([applyType], map: "idx_apply_type")
+  @@index([assetId], map: "idx_asset")
+  @@index([deleted], map: "idx_deleted")
+  @@index([applicantId, status], map: "idx_applicant_status")
+  @@index([applyType, status], map: "idx_apply_type_status")
+  @@map("itam_apply")
+}
+
+model OperationLog {
+  id             Int      @id @default(autoincrement())
+  operatorId     Int?     @map("operator_id") @db.Int
+  operatorName   String   @map("operator_name") @db.VarChar(100)
+  operationTime  DateTime @default(now()) @map("operation_time")
+  operationType  String   @map("operation_type") @db.VarChar(50)
+  entityType     String   @map("entity_type") @db.VarChar(50)
+  entityId       Int?     @map("entity_id") @db.Int
+  beforeData     String?  @map("before_data") @db.Text
+  afterData      String?  @map("after_data") @db.Text
+  ipAddress      String?  @map("ip_address") @db.VarChar(50)
+  deleted        Boolean  @default(false)
+  createTime     DateTime @default(now()) @map("create_time")
+  updateTime     DateTime? @map("update_time")
+  createBy       Int?     @map("create_by") @db.Int
+  updateBy       Int?     @map("update_by") @db.Int
+
+  @@index([operatorId], map: "idx_operator")
+  @@index([operationType], map: "idx_operation_type")
+  @@index([entityType, entityId], map: "idx_entity")
+  @@index([operationTime], map: "idx_operation_time")
+  @@index([deleted], map: "idx_deleted")
+  @@map("itam_operation_logs")
+}
